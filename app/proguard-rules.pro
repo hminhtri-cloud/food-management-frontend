@@ -1,0 +1,3 @@
+-keep class vn.foodmanagement.app.core.model.Models$* { *; }
+-keep class vn.foodmanagement.app.core.session.SessionStore$Data { *; }
+-keepattributes Signature,RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,AnnotationDefault

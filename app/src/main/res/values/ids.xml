@@ -1,0 +1,7 @@
+<resources>
+    <item name="auth_identifier" type="id" /><item name="auth_password" type="id" />
+    <item name="auth_submit" type="id" /><item name="main_content" type="id" />
+    <item name="nav_home" type="id" /><item name="nav_fridge" type="id" />
+    <item name="nav_recipes" type="id" /><item name="nav_plan" type="id" /><item name="nav_account" type="id" />
+    <item name="form_quantity" type="id" /><item name="form_unit" type="id" />
+</resources>

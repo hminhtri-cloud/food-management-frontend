@@ -1,0 +1,12 @@
+<resources>
+    <color name="green">#276647</color>
+    <color name="on_green">#FFFFFF</color>
+    <color name="surface">#F8FAF5</color>
+    <color name="ink">#183C2B</color>
+    <color name="muted">#53665A</color>
+    <color name="line">#DCE5DB</color>
+    <color name="card">#FFFFFF</color>
+    <color name="soft_green">#E5F0E2</color>
+    <color name="danger">#AD342A</color>
+    <color name="amber">#855300</color>
+</resources>

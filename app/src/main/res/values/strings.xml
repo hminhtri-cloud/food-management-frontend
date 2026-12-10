@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Bếp Nhà</string>
+    <string name="home">Tổng quan</string>
+    <string name="fridge">Tủ lạnh</string>
+    <string name="recipes">Món ngon</string>
+    <string name="plan">Thực đơn</string>
+    <string name="account">Cá nhân</string>
+    <string name="back">Quay lại</string>
+    <string name="search">Tìm kiếm</string>
+    <string name="retry">Thử lại</string>
+    <string name="login">Đăng nhập</string>
+</resources>
