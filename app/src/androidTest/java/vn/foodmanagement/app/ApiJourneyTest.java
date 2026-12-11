@@ -26,13 +26,12 @@ import retrofit2.Response;
 import java.io.ByteArrayOutputStream;
 import java.time.LocalDate;
 import java.util.UUID;
-import vn.foodmanagement.app.core.network.Api;
-import vn.foodmanagement.app.core.network.ApiClient;
-import vn.foodmanagement.app.core.model.Models.*;
-import vn.foodmanagement.app.features.home.MainActivity;
-import vn.foodmanagement.app.features.workspace.FeatureActivity;
-import vn.foodmanagement.app.features.recipes.RecipeActivity;
-import vn.foodmanagement.app.features.planning.DayPlanActivity;
+import vn.foodmanagement.app.ApiService;
+import vn.foodmanagement.app.RetrofitClient;
+import vn.foodmanagement.app.MainActivity;
+import vn.foodmanagement.app.FeatureActivity;
+import vn.foodmanagement.app.RecipeDetailActivity;
+import vn.foodmanagement.app.DayPlanActivity;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.*;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
@@ -51,10 +50,10 @@ public class ApiJourneyTest {
     private long ingredientId,recipeId;
     @Before public void setup(){args=InstrumentationRegistry.getArguments();Assume.assumeTrue("1".equals(args.getString("e2e")));app=ApplicationProvider.getApplicationContext();ingredientId=Long.parseLong(args.getString("ingredientId"));recipeId=Long.parseLong(args.getString("recipeId"));}
     private JsonObject body(Object... pairs){JsonObject result=new JsonObject();for(int i=0;i<pairs.length;i+=2){String key=(String)pairs[i];Object value=pairs[i+1];if(value==null)result.add(key,JsonNull.INSTANCE);else if(value instanceof Number)result.addProperty(key,(Number)value);else if(value instanceof Boolean)result.addProperty(key,(Boolean)value);else result.addProperty(key,value.toString());}return result;}
-    private <T>T ok(Call<T> call)throws Exception{Response<T> response=call.execute();assertTrue(ApiClient.message(response),response.isSuccessful());assertNotNull(response.body());return response.body();}
-    private Api login(boolean admin)throws Exception{Auth auth=ok(app.client().publicApi(admin).login(body("identifier",args.getString(admin?"adminIdentifier":"identifier"),"password",args.getString("password"))));InstrumentationRegistry.getInstrumentation().runOnMainSync(()->app.client().session.login(auth,admin));return app.client().api();}
+    private <T>T ok(Call<T> call)throws Exception{Response<T> response=call.execute();assertTrue(RetrofitClient.message(response),response.isSuccessful());assertNotNull(response.body());return response.body();}
+    private ApiService login(boolean admin)throws Exception{Auth auth=ok(app.client().publicApi(admin).login(body("identifier",args.getString(admin?"adminIdentifier":"identifier"),"password",args.getString("password"))));InstrumentationRegistry.getInstrumentation().runOnMainSync(()->app.client().session.login(auth,admin));return app.client().api();}
     @Test public void userDataJourneyUsesRealBackendAndNoDuplicateCooking()throws Exception{
-        Api api=login(false);long batch=ok(api.addFridge(body("ingredientId",ingredientId,"quantity",0.75,"unit","kg","expiresAt",null))).ingredient.id;
+        ApiService api=login(false);long batch=ok(api.addFridge(body("ingredientId",ingredientId,"quantity",0.75,"unit","kg","expiresAt",null))).ingredient.id;
         Envelope recipe=ok(api.recipe(recipeId,1));assertEquals(recipeId,recipe.recipe.id);assertTrue(recipe.recipe.canCook);assertTrue(recipe.recipe.ingredients.get(0).availableQuantity>=750);
         long shopping=ok(api.addShopping(body("ingredientId",ingredientId,"quantity",0.25,"unit","kg"))).item.id;
         Envelope moved=ok(api.move(shopping,body("expiresAt",null)));assertFalse(moved.alreadyMoved);assertTrue(ok(api.move(shopping,body())).alreadyMoved);
@@ -72,7 +71,7 @@ public class ApiJourneyTest {
         ok(api.deletePlan(plan.id));ok(api.deleteShopping(shopping));ok(api.deleteReview(recipeId));
     }
     @Test public void userCanAddDecimalFridgeItemThroughUIAndRotate()throws Exception{
-        Api api=login(false);int before=ok(api.fridge(null,null)).values().size();
+        ApiService api=login(false);int before=ok(api.fridge(null,null)).values().size();
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
             onView(isRoot()).perform(waitFor(withText(before+" lô nguyên liệu trong tủ")));
             screenshot("home");
@@ -103,7 +102,7 @@ public class ApiJourneyTest {
         assertEquals(before+1,ok(api.fridge(null,null)).values().size());
     }
     @Test public void administratorCanManageCatalogAndOpenDashboard()throws Exception{
-        Api previous=login(false);Api api=login(true);assertThrows(java.io.IOException.class,()->previous.profile().execute());String prefix=args.getString("namespace");Long category=null,region=null,ingredient=null,recipe=null;
+        ApiService previous=login(false);ApiService api=login(true);assertThrows(java.io.IOException.class,()->previous.profile().execute());String prefix=args.getString("namespace");Long category=null,region=null,ingredient=null,recipe=null;
         try{
             category=ok(api.addCatalog("ingredient-categories",body("name",prefix+"-admin"))).category.id;
             assertTrue(ok(api.adminNames("ingredient-categories",prefix,1,100)).values().stream().anyMatch(item->item.name.equals(prefix+"-admin")));
@@ -120,7 +119,7 @@ public class ApiJourneyTest {
         }finally{if(recipe!=null)api.deleteRecipe(recipe).execute();if(ingredient!=null)api.deleteCatalog("ingredients",ingredient).execute();if(region!=null)api.deleteCatalog("regions",region).execute();if(category!=null)api.deleteCatalog("ingredient-categories",category).execute();}
     }
     @Test public void familyCanBeCreatedAndSharedFridgeEditedFromDirectory()throws Exception{
-        Api api=login(false);String name=args.getString("namespace")+"-family";Long group=null;
+        ApiService api=login(false);String name=args.getString("namespace")+"-family";Long group=null;
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
             onView(withText("Tất cả")).perform(click());onView(isRoot()).perform(reveal(withText("Mở Gia đình & tủ chung")));onView(withText("Mở Gia đình & tủ chung")).perform(click());
             onView(isRoot()).perform(waitFor(withText("Tạo gia đình")));onView(withText("Tạo gia đình")).perform(click());onView(withHint("Tên gia đình")).perform(replaceText(name),closeSoftKeyboard());onView(withText("Lưu thay đổi")).perform(scrollTo(),click());
@@ -133,7 +132,7 @@ public class ApiJourneyTest {
         }finally{if(group!=null)api.deleteHousehold(group).execute();}
     }
     @Test public void purchasedItemsCanBeMovedInBulkWithActualDecimalThroughUI()throws Exception{
-        Api api=login(false);Shopping item=ok(api.addShopping(body("ingredientId",ingredientId,"quantity",0.5,"unit","kg"))).item;ok(api.editShopping(item.id,body("purchased",true)));
+        ApiService api=login(false);Shopping item=ok(api.addShopping(body("ingredientId",ingredientId,"quantity",0.5,"unit","kg"))).item;ok(api.editShopping(item.id,body("purchased",true)));
         android.content.Intent intent=new android.content.Intent(app,FeatureActivity.class).putExtra("screen","shopping");
         try(ActivityScenario<FeatureActivity> scenario=ActivityScenario.launch(intent)){
             onView(isRoot()).perform(waitFor(withText("Chọn nhiều mục → Đưa vào tủ")));onView(withText("Chọn nhiều mục → Đưa vào tủ")).perform(click());
@@ -142,7 +141,7 @@ public class ApiJourneyTest {
         }finally{api.deleteShopping(item.id).execute();}
     }
     @Test public void reminderScreenShowsExpiringStockAndWeeklyPlanOpensItsRecipe()throws Exception{
-        Api api=login(false);Ingredient batch=ok(api.addFridge(body("ingredientId",ingredientId,"quantity",0.2,"unit","kg","expiresAt",LocalDate.now().plusDays(1).toString()))).ingredient;
+        ApiService api=login(false);Ingredient batch=ok(api.addFridge(body("ingredientId",ingredientId,"quantity",0.2,"unit","kg","expiresAt",LocalDate.now().plusDays(1).toString()))).ingredient;
         Plan plan=ok(api.addPlan(body("recipeId",recipeId,"plannedDate",LocalDate.now().toString(),"meal","LUNCH","servings",2))).plan;
         try{
             try(ActivityScenario<FeatureActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,FeatureActivity.class).putExtra("screen","reminders"))){onView(isRoot()).perform(waitFor(withText(containsString("Sắp hết hạn"))));onView(isRoot()).perform(reveal(withText("Sửa số lượng / hạn dùng")));onView(withText("Sửa số lượng / hạn dùng")).check(matches(isDisplayed()));screenshot("reminders");}
@@ -150,8 +149,8 @@ public class ApiJourneyTest {
         }finally{api.deletePlan(plan.id).execute();api.deleteFridge(batch.id).execute();}
     }
     @Test public void editingMyReviewLoadsSavedStarsAndComment()throws Exception{
-        Api api=login(false);String comment="Nội dung đánh giá cần giữ nguyên";ok(api.review(recipeId,body("rating",3,"comment",comment)));
-        try(ActivityScenario<RecipeActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,RecipeActivity.class).putExtra("id",recipeId))){
+        ApiService api=login(false);String comment="Nội dung đánh giá cần giữ nguyên";ok(api.review(recipeId,body("rating",3,"comment",comment)));
+        try(ActivityScenario<RecipeDetailActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,RecipeDetailActivity.class).putExtra("id",recipeId))){
             onView(isRoot()).perform(waitFor(withText("Nguyên liệu")));
             screenshot("review-before-scroll");
             onView(withText("Viết / sửa đánh giá của tôi")).perform(scrollTo());
@@ -164,7 +163,7 @@ public class ApiJourneyTest {
         }finally{api.deleteReview(recipeId).execute();}
     }
     @Test public void wholeDayComposerKeepsFourLunchAndThreeDinnerDishesAcrossRotation()throws Exception{
-        Api api=login(false);String day=LocalDate.now().plusDays(14).toString();String[] names=new com.google.gson.Gson().fromJson(args.getString("plannerRecipeNames"),String[].class);
+        ApiService api=login(false);String day=LocalDate.now().plusDays(14).toString();String[] names=new com.google.gson.Gson().fromJson(args.getString("plannerRecipeNames"),String[].class);
         try(ActivityScenario<DayPlanActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,DayPlanActivity.class).putExtra("day",day).putExtra("meal","LUNCH"))){
             onView(withHint("Tìm món để chọn nhiều món")).perform(replaceText("kiểm thử "+args.getString("namespace").substring(args.getString("namespace").length()-8)),closeSoftKeyboard());
             for(int index=0;index<4;index++)chooseDish(names[index],"Bữa trưa");
@@ -180,7 +179,7 @@ public class ApiJourneyTest {
         JsonObject clear=body("date",day,"revision",saved.revision);clear.add("plans",new JsonArray());ok(api.saveDayPlan(clear));
     }
     @Test public void selectingDishReservesStockReranksNextMealAndCookingReleasesIt()throws Exception{
-        Api api=login(false);for(Ingredient item:ok(api.fridge(null,null)).values())ok(api.deleteFridge(item.id));
+        ApiService api=login(false);for(Ingredient item:ok(api.fridge(null,null)).values())ok(api.deleteFridge(item.id));
         Ingredient batch=ok(api.addFridge(body("ingredientId",ingredientId,"quantity",500,"unit","g","expiresAt",LocalDate.now().plusDays(30).toString()))).ingredient;
         String day=LocalDate.now().plusDays(15).toString(),name=ok(api.recipe(recipeId,1)).recipe.name;
         try(ActivityScenario<DayPlanActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,DayPlanActivity.class).putExtra("day",day).putExtra("meal","LUNCH"))){
@@ -192,14 +191,14 @@ public class ApiJourneyTest {
         }
         Plan plan=ok(api.dayPlan(day)).plans.get(0);Ingredient held=ok(api.fridge(null,null)).values().stream().filter(item->item.id==batch.id).findFirst().get();assertEquals(500,held.reservedQuantity,0);assertEquals(0,held.freeQuantity,0);
         try(ActivityScenario<FeatureActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,FeatureActivity.class).putExtra("screen","fridge"))){onView(isRoot()).perform(waitFor(withText(containsString("Đã dành cho thực đơn: 500 g"))));screenshot("reservation-fridge");}
-        try(ActivityScenario<RecipeActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,RecipeActivity.class).putExtra("id",recipeId).putExtra("planId",plan.id).putExtra("servings",1))){
+        try(ActivityScenario<RecipeDetailActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,RecipeDetailActivity.class).putExtra("id",recipeId).putExtra("planId",plan.id).putExtra("servings",1))){
             onView(isRoot()).perform(waitFor(withText("Nguyên liệu")));onView(withText("Ghi nhận đã nấu")).perform(scrollTo(),click());onView(isRoot()).perform(waitFor(withHint("Số phần cơ sở")));onView(withText("Xác nhận đã nấu")).perform(scrollTo(),click());
             boolean cooked=false;for(int i=0;i<40&&!cooked;i++){cooked=ok(api.dayPlan(day)).plans.get(0).cookingSessionId!=null;if(!cooked)android.os.SystemClock.sleep(100);}assertTrue("Cooking from UI releases linked plan hold",cooked);
         }
         held=ok(api.fridge(null,null)).values().stream().filter(item->item.id==batch.id).findFirst().get();assertEquals(0,held.reservedQuantity,0);assertEquals(0,held.quantity,0);ok(api.deletePlan(plan.id));ok(api.deleteFridge(batch.id));
     }
     @Test public void cuisineTabsKeepSelectedDishesAcrossVietnameseAndInternational()throws Exception{
-        Api api=login(false);String day=LocalDate.now().plusDays(20).toString(),vietnamese=ok(api.recipe(recipeId,1)).recipe.name,international=args.getString("internationalRecipeName"),suffix=args.getString("namespace").substring(args.getString("namespace").length()-8);
+        ApiService api=login(false);String day=LocalDate.now().plusDays(20).toString(),vietnamese=ok(api.recipe(recipeId,1)).recipe.name,international=args.getString("internationalRecipeName"),suffix=args.getString("namespace").substring(args.getString("namespace").length()-8);
         try(ActivityScenario<DayPlanActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,DayPlanActivity.class).putExtra("day",day).putExtra("meal","LUNCH"))){
             onView(withHint("Tìm món để chọn nhiều món")).perform(replaceText("kiểm thử "+suffix),closeSoftKeyboard());chooseDish(vietnamese,"Bữa trưa");
             onView(withTagValue(is("cuisine:INTERNATIONAL"))).perform(click());chooseDish(international,"Bữa trưa");screenshot("cuisine-international");
@@ -210,7 +209,7 @@ public class ApiJourneyTest {
     }
     @Test public void sourceMeasurementsRemainVisibleAndCookingDefaultsToActualAmounts()throws Exception{
         login(false);long sourceId=Long.parseLong(args.getString("sourceRecipe"));
-        try(ActivityScenario<RecipeActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,RecipeActivity.class).putExtra("id",sourceId))){
+        try(ActivityScenario<RecipeDetailActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,RecipeDetailActivity.class).putExtra("id",sourceId))){
             onView(isRoot()).perform(waitFor(withText(containsString("Nguồn có lượng nêm theo khẩu vị"))));onView(withText(containsString("Nguồn có lượng nêm theo khẩu vị"))).check(matches(isDisplayed()));screenshot("vietnamese-source-amounts");
             onView(withText("Ghi nhận đã nấu")).perform(scrollTo(),click());onView(isRoot()).perform(waitFor(withText("Tự xác nhận lô và lượng thực tế đã dùng")));onView(withText("Tự xác nhận lô và lượng thực tế đã dùng")).check(matches(isChecked()));
         }

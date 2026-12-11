@@ -1,9 +1,9 @@
 # Bếp Nhà — Android Java
 
 Frontend nằm ở `foof-management/frontend`, cùng cấp với `food-management-backend`. Mở **thư mục này**
-trong Android Studio. Tham khảo định hướng màu xanh/bếp gia đình từ
+trong Android Studio. Cấu trúc Java phẳng và tên các màn hình chính theo
 [FoodManagement_Android](https://github.com/vangminhthuyduong/FoodManagement_Android),
-viết lại tầng UI, điều hướng và tích hợp dữ liệu theo backend hiện tại.
+giữ tầng dữ liệu, giao diện và chức năng mở rộng tương thích backend hiện tại.
 
 ## Chạy nhanh
 
@@ -250,28 +250,46 @@ không cam kết giữ hẹn sau reboot/force-stop. Firebase không cần thiế
 
 ```text
 app/src/main/java/vn/foodmanagement/app/
-  FoodApp.java        Khởi tạo ứng dụng, ApiClient và trạng thái giao diện
-  features/
-    auth/             Đăng nhập, đăng ký, khôi phục mật khẩu
-    home/             Trang chính, điều hướng, danh mục chức năng
-    recipes/          Chi tiết công thức
-    planning/         Soạn thực đơn cả ngày và state riêng
-    workspace/        Màn danh sách và form đa chức năng hiện có
-  core/
-    network/          Retrofit Api, ApiClient, tự refresh token
-    session/          Credentials, SessionStore mã hóa
-    model/            DTO ánh xạ hợp đồng backend
-    state/            RequestModel, FormModel, ScreenModel dùng chung
-    ui/               Ui, Pickers, Row, RowsAdapter, SessionActivity
-    catalog/          Mã/nhãn loại món và ẩm thực
-    util/             Validation, Formats
-    notifications/    FCM, AlarmManager, receiver
+  FoodApp.java        Khởi tạo ứng dụng, RetrofitClient và trạng thái giao diện
+  LoginActivity.java, RegisterActivity.java
+  ForgotPasswordActivity.java, ResetPasswordActivity.java
+  MainActivity.java   Điều hướng các tab chính
+  FridgeActivity.java, AddIngredientActivity.java, EditIngredientActivity.java
+  MealsActivity.java, RecipeDetailActivity.java, FavoritesActivity.java
+  ProfileActivity.java, EditProfileActivity.java
+  UpdateEmailActivity.java, UpdatePhoneActivity.java, ChangePasswordActivity.java
+  ShoppingListActivity.java, MoveItemsToFridgeActivity.java
+  PlanweekActivity.java, DayPlanActivity.java, DayPlanModel.java
+  FamilyManagementActivity.java, ExpiryReminderActivity.java, PreferencesActivity.java
+  ApiService.java     Khai báo endpoint Retrofit
+  RetrofitClient.java Tạo client cho API user/admin
+  Recipe.java, Ingredient.java, User.java, ...  Mỗi model là một file riêng
+  ScreenNavigator.java        Ánh xạ khóa chức năng sang Activity
+  BaseAuthActivity.java       Xử lý xác thực dùng chung
+  FeatureActivity.java        Host danh sách, fallback cho màn phụ/admin
+  BaseCollectionFragment.java Xử lý danh sách, bộ lọc và dữ liệu dùng chung
+  BaseFormActivity.java       Validation, tạo payload và gửi form dùng chung
+  SessionActivity.java, SessionStore.java, RefreshAuthenticator.java
+  RequestModel.java, FormModel.java, ScreenModel.java
+  Ui.java, Pickers.java, Row.java, RowsAdapter.java, ...
+app/src/main/res/layout/
+  activity_main.xml
+  activity_login.xml, activity_register.xml, ...
+  activity_fridge.xml, activity_add_ingredient.xml, ...
 ```
 
-Xem [bản đồ cấu trúc và luồng dữ liệu](../docs/architecture.md) để biết các file liên kết
-với nhau thế nào. Đây là module theo package trong Gradle `:app`.
-`workspace` chứa các host dùng chung cho tủ lạnh, mua sắm, gia đình, quản trị và tài khoản;
-tra theo khóa màn hình trong `features/home/FeatureDirectory.java`.
+Xem [hướng dẫn cấu trúc và đối chiếu repo mẫu](docs/frontend-structure.md).
+Không còn cây Java `core/` / `features/` hay file gom model `Models.java`.
+Namespace/app ID vẫn là `vn.foodmanagement.app` để giữ danh tính ứng dụng, phiên đăng nhập
+và cấu hình Firebase hiện có; không đổi sang `com.example.myandroidapp`.
+
+Đây là **refactor cấu trúc**, không thay toàn bộ ứng dụng bằng demo của repo mẫu:
+không chép các Activity theo từng món cố định, dữ liệu giả hoặc cấu hình API cũ.
+Các Activity danh sách/form chọn màn hình và layout riêng rồi dùng base class để tái sử dụng
+logic. Các tab trong `MainActivity` vẫn dùng fragment để giữ trạng thái khi chuyển tab.
+Ngoại trừ khung điều hướng chính, các XML hiện là **container**; nội dung danh sách,
+bộ lọc và trường nhập liệu vẫn được dựng bằng Java. Muốn sửa nội dung cần đọc base class,
+không chỉ sửa XML. Admin và một số màn phụ vẫn dùng host chung.
 
 `RequestModel` giữ state/call trong ViewModel, cancel khi xóa hoặc thay truy vấn,
 không giữ Activity để xử lý kết quả mạng. `FormModel` giữ draft trong RAM qua rotation;
@@ -285,6 +303,8 @@ không ghi mật khẩu/OTP vào Bundle hoặc SharedPreferences. Mất process 
 
 Unit tests kiểm tra số thập phân, ngày, ánh xạ DTO, kiểu JSON/null, ID/query thật,
 idempotency header, refresh đồng thời, thu hồi phiên và phản hồi mạng đến sai thứ tự.
+`ScreenNavigatorTest` kiểm tra tên Activity đích sau khi tách màn hình.
+`python3 tools/check_structure.py` kiểm tra package, manifest và layout mà không cần Android SDK.
 Lint chạy với `abortOnError=true`, không dùng baseline để che lỗi.
 
 ### Kiểm thử Android thật trên emulator
