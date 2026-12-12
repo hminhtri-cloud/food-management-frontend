@@ -1,17 +1,25 @@
 # Bếp Nhà — Android Java
 
-Frontend nằm ở `foof-management/frontend`, cùng cấp với `food-management-backend`. Mở **thư mục này**
+> Bản completion 11/12/2026 trong worktree riêng: đã bổ sung scan nguyên liệu bằng
+> camera/ảnh, scan hóa đơn, chat AI và import atomic. Xem [REPORT.md](REPORT.md).
+> Backend public đã triển khai Docker revision 2 qua Harbor; Gemini thật đã được
+> kiểm chứng. Android: 21/21 bài emulator, 37/37 unit tests, lint và build pass.
+
+Frontend completion hiện nằm ở `food-completion-android`, cùng cấp với `food-completion-backend`. Mở **thư mục này**
 trong Android Studio. Cấu trúc Java phẳng và tên các màn hình chính theo
 [FoodManagement_Android](https://github.com/vangminhthuyduong/FoodManagement_Android),
 giữ tầng dữ liệu, giao diện và chức năng mở rộng tương thích backend hiện tại.
+
+Liên kết Git worktree cũ đang hỏng vì thư mục repo gốc không còn trên máy.
+Source và APK vẫn đầy đủ; chưa tự phục hồi metadata hoặc commit/push.
 
 ## Chạy nhanh
 
 - Android Studio hỗ trợ AGP 9.4.1; Android SDK 37.
 - Gradle Wrapper 9.6.0, Java source 11. Đã kiểm thử bằng JBR/JDK 25 của Android Studio.
 - App hỗ trợ Android 7.0 / API 24 trở lên; kiểm thử thiết bị tự động bằng Android 15 / API 35.
-- Chạy backend mới với đầy đủ migration (`npm run db:migrate` trong `../food-management-backend`), hoặc
-  triển khai bản mới lên EC2 trước khi dùng toàn bộ màn hình trên domain public.
+- Chạy backend local với đầy đủ migration (`npm run db:migrate` trong
+  `../food-completion-backend`), hoặc dùng backend public đã cập nhật trên EC2.
 
 ```bash
 ./gradlew :app:assembleDebug
@@ -99,8 +107,9 @@ kiểm tra. Admin có thể bổ sung định lượng đã xác nhận cho từ
 | Gia đình | Tạo/đổi tên, tham gia bằng mã, chia sẻ/sao chép/thu hồi mã 7 ngày, xem thành viên, chuyển quyền, xóa thành viên/rời/xóa gia đình, CRUD nguyên liệu tủ chung |
 
 Tủ cá nhân và tủ chung được lưu riêng. Gợi ý, nấu, mua sắm và thực đơn hiện dùng **tủ cá nhân**;
-chưa có nấu/gợi ý dựa trên tủ chung. AI chat, phân tích ảnh và OCR hóa đơn vẫn thuộc giai đoạn AI,
-chưa triển khai. Màn Nhắc hạn hiển thị tồn kho hiện tại, không phải lịch sử push đã gửi.
+chưa có nấu/gợi ý dựa trên tủ chung. AI ảnh/hóa đơn/chat đã có code trong bản completion,
+phụ thuộc Gemini key ở backend; không giả kết quả nếu chưa cấu hình. Màn Nhắc hạn
+hiển thị tồn kho hiện tại, không phải lịch sử push đã gửi.
 
 ### Dùng gia đình và chuyển hàng loạt
 
@@ -211,6 +220,36 @@ gọi Gemini. Kết quả chỉ là đề xuất: cần chọn nguyên liệu, n
 trước khi app thêm từng lô vào tủ. Gemini key chỉ đặt ở backend qua `GEMINI_API_KEY`;
 app không chứa key và không tự ghi kho khi AI nhận diện không chắc chắn.
 
+**Tất cả → Scan nguyên liệu / Scan hóa đơn / Chat với AI** là ba đường vào trực tiếp.
+Camera dùng ứng dụng hệ thống và FileProvider. Ảnh được downsample/áp dụng EXIF rồi
+gửi qua backend tới Gemini sau thông báo đồng ý. Kết quả cần chọn nguyên liệu chuẩn,
+nhập lượng/đơn vị/hạn và tích xác nhận trước khi nhập cả batch vào tủ; retry cùng
+Idempotency-Key không tạo lô trùng. Chat chỉ tư vấn, không thực hiện thao tác ghi.
+Mỗi ảnh phân tích tối đa 20 dòng; hóa đơn dài nên chụp thành nhiều phần.
+Không gửi hóa đơn có thông tin cá nhân chưa che. Chat dùng tủ cá nhân và khẩu vị/dị ứng;
+không lưu hội thoại vào database.
+
+Emulator kiểm thử cần ít nhất 8 GiB disk trống. Nếu ổ thiếu chỗ, dùng thiết bị có sẵn
+qua `ANDROID_SERIAL`; công cụ không tự xóa dữ liệu cá nhân để giải phóng ổ.
+
+### Kiểm tra APK public đã đóng gói
+
+Sau khi build APK public và khởi động emulator:
+
+```bash
+python3 tools/public-apk-smoke.py
+```
+
+Công cụ kiểm tra URL trực tiếp trong DEX của APK rồi cài lên emulator và thao tác
+đăng nhập ở hai cổng bằng địa chỉ ngẫu nhiên `@example.invalid` không tồn tại.
+Phải nhận lỗi đăng nhập từ backend, không được lỗi DNS/TLS/mạng. Không đăng ký,
+gọi Gemini, dùng tài khoản cá nhân hoặc xóa dữ liệu ứng dụng. Mỗi lượt gửi đúng
+một login/cổng; không lặp để vượt rate limit. Kết quả và ảnh ở
+`.emulator/public-smoke/`. Đây là kiểm tra kết nối và lỗi xác thực, không chứng
+minh đăng nhập thành công hoặc toàn bộ UI với production.
+
+Trạng thái bàn giao: xem [HANDOFF.md](HANDOFF.md).
+
 ## Phiên đăng nhập
 
 - Access/refresh token lưu AES-GCM với khóa Android Keystore; không lưu mật khẩu.
@@ -253,22 +292,23 @@ app/src/main/java/vn/foodmanagement/app/
   FoodApp.java        Khởi tạo ứng dụng, RetrofitClient và trạng thái giao diện
   LoginActivity.java, RegisterActivity.java
   ForgotPasswordActivity.java, ResetPasswordActivity.java
-  MainActivity.java   Điều hướng các tab chính
+  MainActivity.java   Trang chủ, tổng quan tủ lạnh và gợi ý
   FridgeActivity.java, AddIngredientActivity.java, EditIngredientActivity.java
   MealsActivity.java, RecipeDetailActivity.java, FavoritesActivity.java
   ProfileActivity.java, EditProfileActivity.java
   UpdateEmailActivity.java, UpdatePhoneActivity.java, ChangePasswordActivity.java
-  ShoppingListActivity.java, MoveItemsToFridgeActivity.java
+  ShoppingListActivity.java, ShoppingItemActivity.java
+  MoveItemToFridgeActivity.java, MoveItemsToFridgeActivity.java
   PlanweekActivity.java, DayPlanActivity.java, DayPlanModel.java
   FamilyManagementActivity.java, ExpiryReminderActivity.java, PreferencesActivity.java
   ApiService.java     Khai báo endpoint Retrofit
   RetrofitClient.java Tạo client cho API user/admin
   Recipe.java, Ingredient.java, User.java, ...  Mỗi model là một file riêng
   ScreenNavigator.java        Ánh xạ khóa chức năng sang Activity
-  BaseAuthActivity.java       Xử lý xác thực dùng chung
-  FeatureActivity.java        Host danh sách, fallback cho màn phụ/admin
-  BaseCollectionFragment.java Xử lý danh sách, bộ lọc và dữ liệu dùng chung
-  BaseFormActivity.java       Validation, tạo payload và gửi form dùng chung
+  ScreenNavigation.java       Chỉ tạo Intent mở màn danh sách
+  FormNavigator.java          Chỉ tạo Intent mở form
+  ActivityNavigation.java     Gắn thanh điều hướng giữa các Activity
+  AdminStatisticsActivity.java, AdminUsersActivity.java, AdminRecipesActivity.java, ...
   SessionActivity.java, SessionStore.java, RefreshAuthenticator.java
   RequestModel.java, FormModel.java, ScreenModel.java
   Ui.java, Pickers.java, Row.java, RowsAdapter.java, ...
@@ -285,11 +325,14 @@ và cấu hình Firebase hiện có; không đổi sang `com.example.myandroidap
 
 Đây là **refactor cấu trúc**, không thay toàn bộ ứng dụng bằng demo của repo mẫu:
 không chép các Activity theo từng món cố định, dữ liệu giả hoặc cấu hình API cũ.
-Các Activity danh sách/form chọn màn hình và layout riêng rồi dùng base class để tái sử dụng
-logic. Các tab trong `MainActivity` vẫn dùng fragment để giữ trạng thái khi chuyển tab.
-Ngoại trừ khung điều hướng chính, các XML hiện là **container**; nội dung danh sách,
-bộ lọc và trường nhập liệu vẫn được dựng bằng Java. Muốn sửa nội dung cần đọc base class,
-không chỉ sửa XML. Admin và một số màn phụ vẫn dùng host chung.
+Mỗi màn hình tự có code Java xử lý view, listener, validation, payload và API của nó.
+Không còn `BaseAuthActivity`, `BaseCollectionFragment`, `BaseFormActivity` hoặc `FeatureActivity`.
+Các mục ở thanh điều hướng mở **Activity riêng**, không chuyển qua fragment đa chức năng.
+`SessionActivity` chỉ giữ kiểm tra phiên dùng chung; các navigator chỉ tạo Intent.
+XML đăng nhập có đầy đủ input/nút. XML danh sách có toolbar/search/RecyclerView/loading/error;
+XML form có các trường cố định và nút lưu/hủy. Các hàng API, chip, menu, phần nhập lặp theo số
+lượng dữ liệu và một số phần chi tiết nâng cao vẫn được dựng động bằng Java.
+Đổi màn bằng Activity có thể tải lại truy vấn khi quay lại; không giả dữ liệu để che lỗi mạng.
 
 `RequestModel` giữ state/call trong ViewModel, cancel khi xóa hoặc thay truy vấn,
 không giữ Activity để xử lý kết quả mạng. `FormModel` giữ draft trong RAM qua rotation;
@@ -380,3 +423,4 @@ Firebase nên đợt kiểm thử này không xác nhận giao nhận FCM trên 
 ![Mục món Việt](docs/screenshots/cuisine-vietnamese.png)
 ![Mục món nước ngoài](docs/screenshots/cuisine-international.png)
 # food-management-frontend
+# bepnha-frontend
