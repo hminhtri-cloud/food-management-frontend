@@ -92,6 +92,9 @@ public interface ApiService {
     @Multipart @POST("api/uploads/images") Call<Envelope> upload(@Part MultipartBody.Part image);
     @DELETE("api/uploads/images/{id}") Call<Envelope> deleteImage(@Path("id") String id);
     @Multipart @POST("api/ai/recognize-ingredients") Call<RecognitionEnvelope> recognizeIngredients(@Part MultipartBody.Part image);
+    @Multipart @POST("api/ai/scan-receipt") Call<RecognitionEnvelope> scanReceipt(@Part MultipartBody.Part image);
+    @POST("api/ai/chat") Call<ChatEnvelope> chat(@Body JsonObject body);
+    @POST("api/ai/import") Call<Envelope> importIngredients(@Header("Idempotency-Key") String key,@Body JsonObject body);
 
     @GET("api/admin/recipes") Call<Page<Recipe>> adminRecipes(@Query("search") String search,@Query("page") int page,@Query("limit") int limit);
     @GET("api/admin/recipes/{id}") Call<Envelope> adminRecipe(@Path("id") long id);

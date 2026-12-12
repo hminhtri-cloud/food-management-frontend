@@ -19,7 +19,7 @@ public class ScreenNavigatorTest {
         assertEquals(ProfileActivity.class,ScreenNavigator.collection("account"));
         assertEquals(FamilyManagementActivity.class,ScreenNavigator.collection("households"));
         assertEquals(ExpiryReminderActivity.class,ScreenNavigator.collection("reminders"));
-        assertEquals(FeatureActivity.class,ScreenNavigator.collection("adminUsers"));
+        assertEquals(AdminUsersActivity.class,ScreenNavigator.collection("adminUsers"));
     }
     @Test public void ingredientCreateAndEditRemainDistinct() {
         assertEquals(AddIngredientActivity.class,ScreenNavigator.form("fridge",null));
@@ -34,8 +34,44 @@ public class ScreenNavigatorTest {
         assertEquals(UpdatePhoneActivity.class,ScreenNavigator.form("phone",null));
         assertEquals(ChangePasswordActivity.class,ScreenNavigator.form("password",null));
         assertEquals(PreferencesActivity.class,ScreenNavigator.form("preferences",null));
-        assertEquals(MoveItemsToFridgeActivity.class,ScreenNavigator.form("move",null));
+        assertEquals(MoveItemToFridgeActivity.class,ScreenNavigator.form("move",null));
         assertEquals(MoveItemsToFridgeActivity.class,ScreenNavigator.form("moveMany",null));
-        assertEquals(BaseFormActivity.class,ScreenNavigator.form("adminRecipe",null));
+        assertEquals(EditRecipeActivity.class,ScreenNavigator.form("adminRecipe",null));
+    }
+    @Test public void everyCollectionOwnsItsLifecycleAndLoading() throws Exception {
+        String[] screens={"home","fridge","recipes","favorites","shopping","plans","account",
+                "households","reminders","features","household","householdFridge","history",
+                "adjustments","sessions","reviews","waste","adminCatalog","adminStats",
+                "adminRecipes","adminIngredients","adminCategories","adminRegions","adminUsers","adminReviews"};
+        for(String screen:screens){
+            Class<?> target=ScreenNavigator.collection(screen);
+            assertEquals(SessionActivity.class,target.getSuperclass());
+            assertNotNull(target.getDeclaredMethod("onCreate",android.os.Bundle.class));
+            assertNotNull(target.getDeclaredMethod("load",int.class));
+        }
+    }
+    @Test public void everyFormOwnsValidationAndSubmission() throws Exception {
+        String[] forms={"fridge","shopping","move","moveMany","adjust","cook","review","profile",
+                "email","phone","password","logoutAll","deleteAccount","preferences","notifications",
+                "verification","household","joinHousehold","householdFridge","adminRecipe",
+                "adminIngredient","adminCategory","adminRegion"};
+        for(String form:forms){
+            Class<?> target=ScreenNavigator.form(form,null);
+            assertEquals(SessionActivity.class,target.getSuperclass());
+            assertNotNull(target.getDeclaredMethod("command"));
+            assertNotNull(target.getDeclaredMethod("submit"));
+        }
+    }
+    @Test public void unknownKeysDoNotSilentlyOpenAGenericHost(){
+        assertThrows(IllegalArgumentException.class,()->ScreenNavigator.collection("missing"));
+        assertThrows(IllegalArgumentException.class,()->ScreenNavigator.form("missing",null));
+    }
+    @Test public void allAiFeaturesHaveVisibleEntryPoints(){
+        assertEquals(IngredientRecognitionActivity.class,ScreenNavigator.collection("recognition"));
+        assertEquals(ReceiptScanActivity.class,ScreenNavigator.collection("receipt"));
+        assertEquals(AiChatActivity.class,ScreenNavigator.collection("aiChat"));
+        java.util.Set<String> targets=new java.util.HashSet<>();
+        for(FeatureDirectory.Entry entry:FeatureDirectory.entries(false))targets.add(entry.target);
+        assertTrue(targets.containsAll(java.util.Arrays.asList("recognition","receipt","aiChat")));
     }
 }

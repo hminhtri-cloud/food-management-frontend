@@ -34,8 +34,18 @@ public final class Validation {
     }
     public static String identifier(String value) {
         String result = required(value,"email hoặc số điện thoại");
-        if(result.contains("@")) { if(result.length()>255 || !result.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) throw new IllegalArgumentException("Email không hợp lệ"); }
-        else if(!result.matches("\\+?\\d{8,15}")) throw new IllegalArgumentException("SĐT cần 8–15 chữ số, có thể bắt đầu bằng +");
+        return result.contains("@") ? email(result) : phone(result);
+    }
+    public static String email(String value) {
+        String result = required(value,"email");
+        if(result.length()>255 || !result.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"))
+            throw new IllegalArgumentException("Email không hợp lệ; cần có @ và tên miền");
+        return result;
+    }
+    public static String phone(String value) {
+        String result = required(value,"số điện thoại");
+        if(!result.matches("\\+?[0-9]{8,15}"))
+            throw new IllegalArgumentException("SĐT cần 8–15 chữ số, có thể bắt đầu bằng +");
         return result;
     }
     public static String number(double value) { return BigDecimal.valueOf(value).stripTrailingZeros().toPlainString(); }

@@ -17,6 +17,9 @@ def run(args):
 
 
 try:
+    # Deterministic AI transport exists only in the disposable Node fixture process.
+    # Never spend real provider quota or require a production Gemini key in UI tests.
+    os.environ["FOOD_E2E_AI_STUB"] = "1"
     device = os.environ.get("ANDROID_SERIAL")
     if not device:
         device = json.loads((root / ".emulator/device.json").read_text())["serial"]
@@ -32,7 +35,7 @@ try:
     target = os.environ.get("ANDROID_TEST_CLASS")
     if target:
         instrument += ["-e", "class", target]
-    expected = int(os.environ.get("ANDROID_TEST_COUNT", "1" if target else "14"))
+    expected = int(os.environ.get("ANDROID_TEST_COUNT", "1" if target else "21"))
     for key, value in {"e2e": "1", "namespace": data["namespace"], "identifier": data["identifier"], "adminIdentifier": data["adminIdentifier"], "password": data["password"], "ingredientId": str(data["ingredientId"]), "ingredientName": data["ingredientName"], "recipeId": str(data["recipeId"])}.items():
         instrument += ["-e", key, value]
     instrument += ["-e", "plannerRecipeNames", json.dumps(data["plannerRecipeNames"])]
@@ -40,7 +43,7 @@ try:
         instrument += ["-e", key, str(data[key])]
     instrument += ["vn.foodmanagement.app.debug.test/androidx.test.runner.AndroidJUnitRunner"]
     # Explicit user 0 avoids UTP's USER_CURRENT=-2 issue on some AOSP test images.
-    result = subprocess.run(adb + ["shell", shlex.join(instrument)], cwd=root, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
+    result = subprocess.run(adb + ["shell", shlex.join(instrument)], cwd=root, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=360)
     (root / ".emulator/instrumentation.txt").write_text(result.stdout)
     print(result.stdout)
     count = re.search(r"OK \((\d+) tests?\)", result.stdout)

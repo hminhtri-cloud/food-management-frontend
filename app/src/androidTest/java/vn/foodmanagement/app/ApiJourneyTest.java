@@ -29,7 +29,7 @@ import java.util.UUID;
 import vn.foodmanagement.app.ApiService;
 import vn.foodmanagement.app.RetrofitClient;
 import vn.foodmanagement.app.MainActivity;
-import vn.foodmanagement.app.FeatureActivity;
+import vn.foodmanagement.app.ScreenNavigation;
 import vn.foodmanagement.app.RecipeDetailActivity;
 import vn.foodmanagement.app.DayPlanActivity;
 import static androidx.test.espresso.Espresso.onView;
@@ -92,11 +92,11 @@ public class ApiJourneyTest {
             onView(isRoot()).perform(waitFor(withText(containsString(args.getString("ingredientName")))));
             androidx.test.espresso.Espresso.pressBack();
             onView(withId(R.id.nav_fridge)).perform(click());onView(isRoot()).perform(waitFor(withText("Tủ lạnh của bạn")));
-            scenario.onActivity(activity->activity.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
-            boolean[] rotated={false};for(int i=0;i<40&&!rotated[0];i++){android.os.SystemClock.sleep(100);scenario.onActivity(activity->rotated[0]=activity.getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE);}assertTrue("Device rotated",rotated[0]);
-            scenario.onActivity(activity->activity.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
-            rotated[0]=false;for(int i=0;i<40&&!rotated[0];i++){android.os.SystemClock.sleep(100);scenario.onActivity(activity->rotated[0]=activity.getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_PORTRAIT);}assertTrue("Device returned to portrait",rotated[0]);
-            scenario.recreate();onView(isRoot()).perform(waitFor(withText("Tủ lạnh của bạn")));onView(withId(R.id.nav_account)).perform(click());
+            withVisibleActivity(activity->activity.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
+            boolean[] rotated={false};for(int i=0;i<40&&!rotated[0];i++){android.os.SystemClock.sleep(100);withVisibleActivity(activity->rotated[0]=activity.getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE);}assertTrue("Device rotated",rotated[0]);
+            withVisibleActivity(activity->activity.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
+            rotated[0]=false;for(int i=0;i<40&&!rotated[0];i++){android.os.SystemClock.sleep(100);withVisibleActivity(activity->rotated[0]=activity.getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_PORTRAIT);}assertTrue("Device returned to portrait",rotated[0]);
+            recreateVisibleActivity();onView(isRoot()).perform(waitFor(withText("Tủ lạnh của bạn")));onView(withId(R.id.nav_account)).perform(click());
             onView(isRoot()).perform(waitFor(withText("Tài khoản")));
         }
         assertEquals(before+1,ok(api.fridge(null,null)).values().size());
@@ -114,9 +114,31 @@ public class ApiJourneyTest {
             try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
                 onView(isRoot()).perform(waitFor(withText("Tổng tài khoản (gồm đã xóa)")));
                 screenshot("admin");
-                onView(isRoot()).perform(waitFor(withText("Tổng quan quản trị")));onView(withId(R.id.nav_fridge)).perform(click());onView(isRoot()).perform(waitFor(withText("Quản lý danh mục")));scenario.recreate();onView(isRoot()).perform(waitFor(withText("Quản lý danh mục")));
+                onView(isRoot()).perform(waitFor(withText("Tổng quan quản trị")));onView(withId(R.id.nav_fridge)).perform(click());onView(isRoot()).perform(waitFor(withText("Quản lý danh mục")));recreateVisibleActivity();onView(isRoot()).perform(waitFor(withText("Quản lý danh mục")));
             }
         }finally{if(recipe!=null)api.deleteRecipe(recipe).execute();if(ingredient!=null)api.deleteCatalog("ingredients",ingredient).execute();if(region!=null)api.deleteCatalog("regions",region).execute();if(category!=null)api.deleteCatalog("ingredient-categories",category).execute();}
+    }
+    // Bottom navigation now launches independent Activities. Rotate/recreate the visible screen,
+    // not the original MainActivity that ActivityScenario launched behind it.
+    private static void withVisibleActivity(java.util.function.Consumer<android.app.Activity> action){
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{
+            java.util.Collection<android.app.Activity> activities=androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED);
+            assertFalse("A visible Activity is required",activities.isEmpty());
+            action.accept(activities.iterator().next());
+        });
+    }
+    private static void recreateVisibleActivity(){
+        android.app.Activity[] previous={null};
+        withVisibleActivity(activity->{previous[0]=activity;activity.recreate();});
+        boolean[] recreated={false};
+        for(int i=0;i<50&&!recreated[0];i++){
+            android.os.SystemClock.sleep(100);
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{
+                for(android.app.Activity activity:androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED))
+                    if(activity!=previous[0]&&activity.getClass()==previous[0].getClass())recreated[0]=true;
+            });
+        }
+        assertTrue("Visible Activity was recreated",recreated[0]);
     }
     @Test public void familyCanBeCreatedAndSharedFridgeEditedFromDirectory()throws Exception{
         ApiService api=login(false);String name=args.getString("namespace")+"-family";Long group=null;
@@ -133,8 +155,8 @@ public class ApiJourneyTest {
     }
     @Test public void purchasedItemsCanBeMovedInBulkWithActualDecimalThroughUI()throws Exception{
         ApiService api=login(false);Shopping item=ok(api.addShopping(body("ingredientId",ingredientId,"quantity",0.5,"unit","kg"))).item;ok(api.editShopping(item.id,body("purchased",true)));
-        android.content.Intent intent=new android.content.Intent(app,FeatureActivity.class).putExtra("screen","shopping");
-        try(ActivityScenario<FeatureActivity> scenario=ActivityScenario.launch(intent)){
+        android.content.Intent intent=new android.content.Intent(app,ShoppingListActivity.class);
+        try(ActivityScenario<ShoppingListActivity> scenario=ActivityScenario.launch(intent)){
             onView(isRoot()).perform(waitFor(withText("Chọn nhiều mục → Đưa vào tủ")));onView(withText("Chọn nhiều mục → Đưa vào tủ")).perform(click());
             onView(isRoot()).perform(waitFor(withHint("Lượng thực tế (kg)")));onView(withHint("Lượng thực tế (kg)")).perform(scrollTo(),replaceText("0.45"),closeSoftKeyboard());onView(withText("Chuyển các mục đã chọn")).perform(scrollTo(),click());onView(isRoot()).perform(waitFor(withText("Danh sách mua sắm")));
             Shopping moved=ok(api.shopping("MOVED",args.getString("ingredientName"),1,100)).values().stream().filter(value->value.id==item.id).findFirst().get();assertEquals(0.45,moved.quantity,0);assertNotNull(moved.fridgeItemId);ok(api.deleteFridge(moved.fridgeItemId));
@@ -144,8 +166,8 @@ public class ApiJourneyTest {
         ApiService api=login(false);Ingredient batch=ok(api.addFridge(body("ingredientId",ingredientId,"quantity",0.2,"unit","kg","expiresAt",LocalDate.now().plusDays(1).toString()))).ingredient;
         Plan plan=ok(api.addPlan(body("recipeId",recipeId,"plannedDate",LocalDate.now().toString(),"meal","LUNCH","servings",2))).plan;
         try{
-            try(ActivityScenario<FeatureActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,FeatureActivity.class).putExtra("screen","reminders"))){onView(isRoot()).perform(waitFor(withText(containsString("Sắp hết hạn"))));onView(isRoot()).perform(reveal(withText("Sửa số lượng / hạn dùng")));onView(withText("Sửa số lượng / hạn dùng")).check(matches(isDisplayed()));screenshot("reminders");}
-            try(ActivityScenario<FeatureActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,FeatureActivity.class).putExtra("screen","plans"))){onView(isRoot()).perform(reveal(withText("Mở món / Nấu bữa này")));onView(withText("Mở món / Nấu bữa này")).perform(click());onView(isRoot()).perform(waitFor(withText("2 phần cơ sở")));screenshot("planned-recipe");}
+            try(ActivityScenario<ExpiryReminderActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,ExpiryReminderActivity.class))){onView(isRoot()).perform(waitFor(withText(containsString("Sắp hết hạn"))));onView(isRoot()).perform(reveal(withText("Sửa số lượng / hạn dùng")));onView(withText("Sửa số lượng / hạn dùng")).check(matches(isDisplayed()));screenshot("reminders");}
+            try(ActivityScenario<PlanweekActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,PlanweekActivity.class))){onView(isRoot()).perform(reveal(withText("Mở món / Nấu bữa này")));onView(withText("Mở món / Nấu bữa này")).perform(click());onView(isRoot()).perform(waitFor(withText("2 phần cơ sở")));screenshot("planned-recipe");}
         }finally{api.deletePlan(plan.id).execute();api.deleteFridge(batch.id).execute();}
     }
     @Test public void editingMyReviewLoadsSavedStarsAndComment()throws Exception{
@@ -190,7 +212,7 @@ public class ApiJourneyTest {
             boolean saved=false;for(int i=0;i<40&&!saved;i++){saved=ok(api.dayPlan(day)).plans.size()==1;if(!saved)android.os.SystemClock.sleep(100);}assertTrue(saved);
         }
         Plan plan=ok(api.dayPlan(day)).plans.get(0);Ingredient held=ok(api.fridge(null,null)).values().stream().filter(item->item.id==batch.id).findFirst().get();assertEquals(500,held.reservedQuantity,0);assertEquals(0,held.freeQuantity,0);
-        try(ActivityScenario<FeatureActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,FeatureActivity.class).putExtra("screen","fridge"))){onView(isRoot()).perform(waitFor(withText(containsString("Đã dành cho thực đơn: 500 g"))));screenshot("reservation-fridge");}
+        try(ActivityScenario<FridgeActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,FridgeActivity.class))){onView(isRoot()).perform(waitFor(withText(containsString("Đã dành cho thực đơn: 500 g"))));screenshot("reservation-fridge");}
         try(ActivityScenario<RecipeDetailActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,RecipeDetailActivity.class).putExtra("id",recipeId).putExtra("planId",plan.id).putExtra("servings",1))){
             onView(isRoot()).perform(waitFor(withText("Nguyên liệu")));onView(withText("Ghi nhận đã nấu")).perform(scrollTo(),click());onView(isRoot()).perform(waitFor(withHint("Số phần cơ sở")));onView(withText("Xác nhận đã nấu")).perform(scrollTo(),click());
             boolean cooked=false;for(int i=0;i<40&&!cooked;i++){cooked=ok(api.dayPlan(day)).plans.get(0).cookingSessionId!=null;if(!cooked)android.os.SystemClock.sleep(100);}assertTrue("Cooking from UI releases linked plan hold",cooked);

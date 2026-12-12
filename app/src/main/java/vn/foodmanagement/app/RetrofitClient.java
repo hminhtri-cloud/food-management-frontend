@@ -57,7 +57,11 @@ public final class RetrofitClient {
     }
     public static String message(retrofit2.Response<?> response) {
         try { ApiError error=new Gson().fromJson(response.errorBody()==null?"{}":response.errorBody().string(),ApiError.class);
-            if(error!=null && error.message!=null) return error.message + (response.code()==429?" · Thử lại sau "+response.headers().get("Retry-After")+" giây":"");
+             if(error!=null && error.message!=null) {
+                 if(response.code()==404 && error.message.contains("API không tồn tại"))
+                     return "Backend trên server chưa hỗ trợ API này. Cần triển khai phiên bản backend tương thích; dữ liệu chưa được lưu.";
+                 return error.message + (response.code()==429 && response.headers().get("Retry-After")!=null?" · Thử lại sau "+response.headers().get("Retry-After")+" giây":"");
+             }
         } catch(Exception ignored) { }
         return "Không thể xử lý yêu cầu (HTTP "+response.code()+")";
     }

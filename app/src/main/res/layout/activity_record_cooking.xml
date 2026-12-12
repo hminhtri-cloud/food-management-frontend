@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/screen_root" android:orientation="vertical"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <com.google.android.material.appbar.MaterialToolbar android:id="@+id/toolbar"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <ScrollView android:fillViewport="true" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1">
+        <LinearLayout android:id="@+id/form_body" android:orientation="vertical"
+            android:padding="20dp" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <TextView android:id="@+id/tvError" android:textColor="@color/danger"
+                android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content" />
+            <ProgressBar android:id="@+id/progressBar" android:visibility="gone"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            <LinearLayout android:id="@+id/form_fields" android:orientation="vertical"
+                android:layout_width="match_parent" android:layout_height="wrap_content">
+                <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/field_servings_layout" android:hint="Số phần cơ sở"
+        android:layout_marginBottom="14dp" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/field_servings"
+            android:saveEnabled="false" android:inputType="number"
+            android:minHeight="56dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    </com.google.android.material.textfield.TextInputLayout>
+<com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/field_note_layout" android:hint="Ghi chú"
+        android:layout_marginBottom="14dp" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/field_note"
+            android:saveEnabled="false" android:inputType="text"
+            android:minHeight="56dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnSave"
+                android:text="Lưu thay đổi" android:layout_width="match_parent" android:layout_height="wrap_content" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnCancel"
+                android:text="Hủy" android:layout_width="match_parent" android:layout_height="wrap_content" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

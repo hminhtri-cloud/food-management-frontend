@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import socket
+import shutil
 import subprocess
 import time
 import urllib.request
@@ -28,7 +29,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--sdk", default=os.environ.get("ANDROID_HOME", str(Path.home() / "Library/Android/sdk")))
     parser.add_argument("--stop", action="store_true")
+    parser.add_argument("--partition-mb", type=int, default=2048)
     args = parser.parse_args()
+    if args.partition_mb < 512 or args.partition_mb > 16384:
+        parser.error("--partition-mb must be between 512 and 16384")
     sdk = Path(args.sdk)
     adb = str(sdk / "platform-tools/adb")
     state = WORK / "device.json"
@@ -44,6 +48,12 @@ def main():
         if result.returncode == 0 and result.stdout.strip() == "1":
             print(json.dumps(data))
             return
+    free = shutil.disk_usage(WORK).free
+    if free < 8 * 1024**3:
+        raise RuntimeError(
+            f"Android emulator needs at least 8 GiB free for userdata; available {free / 1024**3:.2f} GiB. "
+            "No user files were removed. Free disk space or use ANDROID_SERIAL for an existing device."
+        )
     system = next(WORK.glob("image/**/system.img"), None)
     api = 35
     if system is None:
@@ -99,7 +109,7 @@ def main():
                 continue
     env = {**os.environ, "ANDROID_AVD_HOME": str(avds), "ANDROID_HOME": str(sdk)}
     log = (WORK / "emulator.log").open("w")
-    process = subprocess.Popen([str(sdk / "emulator/emulator"), "-avd", "BepNha", "-sysdir", str(image_dir), "-no-window", "-no-audio", "-no-snapshot", "-no-boot-anim", "-gpu", "swiftshader_indirect", "-port", str(port)], env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    process = subprocess.Popen([str(sdk / "emulator/emulator"), "-avd", "BepNha", "-sysdir", str(image_dir), "-partition-size", str(args.partition_mb), "-no-window", "-no-audio", "-no-snapshot", "-no-boot-anim", "-gpu", "swiftshader_indirect", "-port", str(port)], env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     data = {"serial": f"emulator-{port}", "pid": process.pid}
     state.write_text(json.dumps(data))
     subprocess.run([adb, "-s", data["serial"], "wait-for-device"], timeout=180, check=True)
