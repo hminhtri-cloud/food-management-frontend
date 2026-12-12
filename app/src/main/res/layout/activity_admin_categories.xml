@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/screen_root" android:orientation="vertical"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <LinearLayout android:id="@+id/screen_actions" android:orientation="vertical"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <EditText android:id="@+id/edtSearch" android:hint="Tìm theo tên" android:inputType="text"
+        android:singleLine="true" android:visibility="gone" android:paddingHorizontal="20dp"
+        android:minHeight="52dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <TextView android:id="@+id/tvError" android:textColor="@color/danger" android:padding="12dp"
+        android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <ProgressBar android:id="@+id/progressBar" style="?android:attr/progressBarStyleHorizontal"
+        android:indeterminate="true" android:visibility="gone"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <TextView android:id="@+id/tvEmpty" android:text="Đang tải dữ liệu…" android:textSize="17sp"
+        android:padding="24dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/btnRetry"
+        android:text="Thử lại" android:visibility="gone"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout android:id="@+id/swipeRefresh"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvItems" android:clipToPadding="false"
+            android:paddingBottom="16dp" android:layout_width="match_parent" android:layout_height="match_parent" />
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+    <com.google.android.material.button.MaterialButton android:id="@+id/btnLoadMore"
+        android:text="Tải thêm" android:visibility="gone" android:layout_marginHorizontal="16dp"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <com.google.android.material.bottomnavigation.BottomNavigationView android:id="@+id/bottom_navigation"
+        android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content" />
+</LinearLayout>

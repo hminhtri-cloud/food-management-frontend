@@ -253,22 +253,23 @@ app/src/main/java/vn/foodmanagement/app/
   FoodApp.java        Khởi tạo ứng dụng, RetrofitClient và trạng thái giao diện
   LoginActivity.java, RegisterActivity.java
   ForgotPasswordActivity.java, ResetPasswordActivity.java
-  MainActivity.java   Điều hướng các tab chính
+  MainActivity.java   Trang chủ, tổng quan tủ lạnh và gợi ý
   FridgeActivity.java, AddIngredientActivity.java, EditIngredientActivity.java
   MealsActivity.java, RecipeDetailActivity.java, FavoritesActivity.java
   ProfileActivity.java, EditProfileActivity.java
   UpdateEmailActivity.java, UpdatePhoneActivity.java, ChangePasswordActivity.java
-  ShoppingListActivity.java, MoveItemsToFridgeActivity.java
+  ShoppingListActivity.java, ShoppingItemActivity.java
+  MoveItemToFridgeActivity.java, MoveItemsToFridgeActivity.java
   PlanweekActivity.java, DayPlanActivity.java, DayPlanModel.java
   FamilyManagementActivity.java, ExpiryReminderActivity.java, PreferencesActivity.java
   ApiService.java     Khai báo endpoint Retrofit
   RetrofitClient.java Tạo client cho API user/admin
   Recipe.java, Ingredient.java, User.java, ...  Mỗi model là một file riêng
   ScreenNavigator.java        Ánh xạ khóa chức năng sang Activity
-  BaseAuthActivity.java       Xử lý xác thực dùng chung
-  FeatureActivity.java        Host danh sách, fallback cho màn phụ/admin
-  BaseCollectionFragment.java Xử lý danh sách, bộ lọc và dữ liệu dùng chung
-  BaseFormActivity.java       Validation, tạo payload và gửi form dùng chung
+  ScreenNavigation.java       Chỉ tạo Intent mở màn danh sách
+  FormNavigator.java          Chỉ tạo Intent mở form
+  ActivityNavigation.java     Gắn thanh điều hướng giữa các Activity
+  AdminStatisticsActivity.java, AdminUsersActivity.java, AdminRecipesActivity.java, ...
   SessionActivity.java, SessionStore.java, RefreshAuthenticator.java
   RequestModel.java, FormModel.java, ScreenModel.java
   Ui.java, Pickers.java, Row.java, RowsAdapter.java, ...
@@ -285,11 +286,14 @@ và cấu hình Firebase hiện có; không đổi sang `com.example.myandroidap
 
 Đây là **refactor cấu trúc**, không thay toàn bộ ứng dụng bằng demo của repo mẫu:
 không chép các Activity theo từng món cố định, dữ liệu giả hoặc cấu hình API cũ.
-Các Activity danh sách/form chọn màn hình và layout riêng rồi dùng base class để tái sử dụng
-logic. Các tab trong `MainActivity` vẫn dùng fragment để giữ trạng thái khi chuyển tab.
-Ngoại trừ khung điều hướng chính, các XML hiện là **container**; nội dung danh sách,
-bộ lọc và trường nhập liệu vẫn được dựng bằng Java. Muốn sửa nội dung cần đọc base class,
-không chỉ sửa XML. Admin và một số màn phụ vẫn dùng host chung.
+Mỗi màn hình tự có code Java xử lý view, listener, validation, payload và API của nó.
+Không còn `BaseAuthActivity`, `BaseCollectionFragment`, `BaseFormActivity` hoặc `FeatureActivity`.
+Các mục ở thanh điều hướng mở **Activity riêng**, không chuyển qua fragment đa chức năng.
+`SessionActivity` chỉ giữ kiểm tra phiên dùng chung; các navigator chỉ tạo Intent.
+XML đăng nhập có đầy đủ input/nút. XML danh sách có toolbar/search/RecyclerView/loading/error;
+XML form có các trường cố định và nút lưu/hủy. Các hàng API, chip, menu, phần nhập lặp theo số
+lượng dữ liệu và một số phần chi tiết nâng cao vẫn được dựng động bằng Java.
+Đổi màn bằng Activity có thể tải lại truy vấn khi quay lại; không giả dữ liệu để che lỗi mạng.
 
 `RequestModel` giữ state/call trong ViewModel, cancel khi xóa hoặc thay truy vấn,
 không giữ Activity để xử lý kết quả mạng. `FormModel` giữ draft trong RAM qua rotation;

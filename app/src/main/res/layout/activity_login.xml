@@ -1,4 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@id/screen_root" android:orientation="vertical"
-    android:layout_width="match_parent" android:layout_height="match_parent" />
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/screen_root" android:orientation="vertical"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <ScrollView android:fillViewport="true" android:layout_width="match_parent" android:layout_height="match_parent">
+        <LinearLayout android:id="@+id/auth_body" android:orientation="vertical" android:padding="20dp"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
+            <TextView android:text="Bếp Nhà" android:textSize="36sp" android:textStyle="bold"
+                android:layout_marginVertical="24dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+            <TextView android:text="Bếp gọn mỗi ngày. Dùng hết nguyên liệu, nấu món bạn thích."
+                android:textSize="17sp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+            <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <com.google.android.material.button.MaterialButton android:id="@+id/auth_user" android:text="Người dùng"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/auth_admin" android:text="Quản trị"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" />
+        </LinearLayout>
+            <TextView android:id="@+id/auth_heading" android:text="Chào mừng trở lại" android:textSize="24sp" android:textStyle="bold"
+                android:layout_marginVertical="18dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+
+            <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/auth_identifier_layout" android:hint="Email hoặc số điện thoại"
+            app:boxBackgroundMode="outline"  android:layout_marginBottom="14dp"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/auth_identifier"
+                android:saveEnabled="false" android:inputType="text" android:singleLine="true"
+                android:minHeight="56dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+        </com.google.android.material.textfield.TextInputLayout><com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/auth_password_layout" android:hint="Mật khẩu"
+            app:boxBackgroundMode="outline" app:endIconMode="password_toggle" android:layout_marginBottom="14dp"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/auth_password"
+                android:saveEnabled="false" android:inputType="textPassword" android:singleLine="true"
+                android:minHeight="56dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+        </com.google.android.material.textfield.TextInputLayout>
+            <TextView android:id="@+id/auth_error" android:textColor="@color/danger" android:visibility="gone"
+                android:layout_width="match_parent" android:layout_height="wrap_content" />
+            <ProgressBar android:id="@+id/auth_progress" android:visibility="gone"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/auth_submit" android:text="Đăng nhập"
+            android:layout_width="match_parent" android:layout_height="wrap_content" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/auth_register" android:text="Chưa có tài khoản? Đăng ký"
+            android:layout_width="match_parent" android:layout_height="wrap_content" /><com.google.android.material.button.MaterialButton android:id="@+id/auth_forgot" android:text="Quên mật khẩu"
+            android:layout_width="match_parent" android:layout_height="wrap_content" />
+            <TextView android:text="Phiên đăng nhập được mã hóa bằng Android Keystore. Ứng dụng không lưu mật khẩu."
+                android:textSize="13sp" android:layout_marginTop="16dp"
+                android:layout_width="match_parent" android:layout_height="wrap_content" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>
