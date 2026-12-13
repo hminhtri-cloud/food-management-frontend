@@ -56,6 +56,7 @@ public final class MealsActivity extends SessionActivity {
     setContentView(R.layout.activity_meals);
     Ui.insets(findViewById(R.id.screen_root));
     model = new ViewModelProvider(this).get(ScreenModel.class);
+    if(!model.initialized)model.mode="all";
     searchHandler = new Handler(Looper.getMainLooper());
     LinearLayout root = findViewById(R.id.screen_actions);
     MaterialToolbar toolbar = findViewById(R.id.toolbar);
@@ -120,9 +121,13 @@ public final class MealsActivity extends SessionActivity {
       dishTypeButton =
           Ui.outline(
               MealsActivity.this,
-              "Loại món: " + (model.dishType == null ? "Tất cả" : DishTypes.label(model.dishType)),
+              model.dishType == null ? "Tất cả món" : DishTypes.label(model.dishType),
               this::dishFilter);
-      root.addView(dishTypeButton, Ui.match());
+      LinearLayout controls=Ui.row(this);controls.addView(dishTypeButton,new LinearLayout.LayoutParams(0,-2,1));
+      MaterialButton order=Ui.outline(this,"frequent".equals(model.sort)?"Hay nấu":"Tên món",()->{});
+      order.setOnClickListener(v->Ui.choose(this,"Sắp xếp món",new String[]{"Tên món","Hay nấu","Theo đồ trong tủ"},"frequent".equals(model.sort)?1:"recommendations".equals(model.mode)?2:0,index->{
+        model.sort=index==1?"frequent":"name";model.mode=index==2?"recommendations":"all";order.setText(new String[]{"Tên món","Hay nấu","Theo tủ"}[index]);load(1);
+      }));controls.addView(order,new LinearLayout.LayoutParams(0,-2,1));root.addView(controls,Ui.match());
     }
     if (searchable()) {
       EditText search = findViewById(R.id.edtSearch);
@@ -320,7 +325,7 @@ public final class MealsActivity extends SessionActivity {
     retry.setVisibility(View.GONE);
     {
       page(
-          model.mode.equals("all")
+          "frequent".equals(model.sort)?api().recipesSorted(model.query,model.regions(),model.servings,model.canCook,model.dishType,model.cuisine,"frequent",page,20):model.mode.equals("all")
               ? api()
                   .recipesByType(
                       model.query,
@@ -391,15 +396,8 @@ public final class MealsActivity extends SessionActivity {
         new Row(
                 "recipe:" + recipe.id,
                 recipe.name,
-                DishTypes.label(recipe.dishType)
-                    + " · "
-                    + (recipe.regionName == null ? "" : recipe.regionName + " · ")
-                    + "Khớp "
-                    + recipe.matchPercentage
-                    + "% theo loại nguyên liệu\n"
-                    + (recipe.canCook
-                        ? "Đủ định lượng cho " + model.servings + " phần cơ sở"
-                        : "Cần kiểm tra định lượng còn thiếu")
+                DishTypes.label(recipe.dishType)+" · "+(recipe.canCook?"Tủ đã đủ nguyên liệu":"Xem đồ cần mua")
+                    +(recipe.cookedCount>0?" · Đã nấu "+recipe.cookedCount+" lần":"")
                     + (Boolean.FALSE.equals(recipe.matchesPreferences)
                         ? "\n⚠ Có nguyên liệu trùng danh sách kiêng / dị ứng"
                         : ""))

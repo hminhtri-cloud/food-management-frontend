@@ -10,4 +10,5 @@ public class RecognitionItem {
     public String detectedName, ingredientName, categoryName, unit, quantityNote;
     public Long ingredientId;
     public Double confidence, quantity;
+    public String defaultUnit,selectionTip;
 }

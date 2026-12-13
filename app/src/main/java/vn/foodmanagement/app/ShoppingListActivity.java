@@ -37,6 +37,7 @@ public final class ShoppingListActivity extends SessionActivity {
   private MaterialButton retry, more, dishTypeButton;
   private SwipeRefreshLayout swipe;
   private Handler searchHandler;
+  private boolean collecting;
 
   private AppCompatActivity activity() {
     return (AppCompatActivity) ShoppingListActivity.this;
@@ -77,10 +78,11 @@ public final class ShoppingListActivity extends SessionActivity {
       actions.addView(
           Ui.button(
               ShoppingListActivity.this,
-              "Chọn nhiều mục → Đưa vào tủ",
-              () -> FormNavigator.open(ShoppingListActivity.this, "moveMany", null)),
+              "Đã mua đủ — thêm vào tủ",
+              this::completeShopping),
           Ui.match());
       root.addView(actions);
+      toolbar.getMenu().add("Chọn một vài mục").setOnMenuItemClickListener(item->{FormNavigator.open(this,"moveMany",null);return true;});
       toolbar
           .getMenu()
           .add("Chia sẻ danh sách")
@@ -188,6 +190,7 @@ public final class ShoppingListActivity extends SessionActivity {
               }
               if (result.data != null && model.mutationHandled != result.version) {
                 model.mutationHandled = result.version;
+                if("Đã mua đủ và thêm vào tủ".equals(model.mutationMessage))model.checkoutBody=null;
                 Toast.makeText(ShoppingListActivity.this, model.mutationMessage, Toast.LENGTH_SHORT)
                     .show();
                 if (result.data.warnings != null && !result.data.warnings.isEmpty())
@@ -361,33 +364,55 @@ public final class ShoppingListActivity extends SessionActivity {
     for (Object value : values) {
       {
         Shopping item = (Shopping) value;
-        Row row =
-            new Row("shopping:" + item.id, item.name, amount(item.quantity, item.unit))
-                .badge(
-                    item.movedAt != null ? "Đã đưa vào tủ" : item.purchased ? "Đã mua" : "Cần mua");
-        if (item.movedAt == null) {
-          JsonObject toggle = new JsonObject();
-          toggle.addProperty("purchased", !item.purchased);
-          row.action(
-              item.purchased ? "Bỏ đánh dấu đã mua" : "Đánh dấu đã mua",
-              () -> perform(api().editShopping(item.id, toggle), "Đã cập nhật mục mua"));
-          row.action("Đưa vào tủ", () -> edit("move", item))
-              .action("Sửa", () -> edit("shopping", item));
-        }
-        row.action(
-            "Xóa mục",
-            () ->
-                Ui.confirm(
-                    ShoppingListActivity.this,
-                    "Xóa mục mua?",
-                    "Thao tác này không xóa lô đã chuyển vào tủ.",
-                    () -> perform(api().deleteShopping(item.id), "Đã xóa mục mua")));
+        Row row =new Row("shopping:"+item.id,item.name,amount(item.quantity,item.unit)+(item.movedAt!=null?" · Đã vào tủ":item.purchased?" · Đã mua":"")).compact().tap(()->shoppingActions(item));
         rows.add(row);
       }
     }
     rows(rows);
   }
 
+  private void shoppingActions(Shopping item){
+    String[] labels=item.movedAt==null?new String[]{item.purchased?"Bỏ đánh dấu đã mua":"Đánh dấu đã mua","Đưa vào tủ","Sửa","Xóa mục"}:new String[]{"Xóa mục"};
+    new MaterialAlertDialogBuilder(this).setTitle(item.name+" · "+amount(item.quantity,item.unit)).setItems(labels,(d,index)->{
+      if(item.movedAt!=null||index==3)Ui.confirm(this,"Xóa khỏi danh sách mua?","Đồ đã vào tủ vẫn được giữ lại.",()->perform(api().deleteShopping(item.id),"Đã xóa mục mua"));
+      else if(index==0){JsonObject body=new JsonObject();body.addProperty("purchased",!item.purchased);perform(api().editShopping(item.id,body),"Đã cập nhật");}
+      else if(index==1)edit("move",item);else edit("shopping",item);
+    }).setNegativeButton("Đóng",null).show();
+  }
+  private void completeShopping(){
+    if(collecting)return;
+    RequestModel.State<?> mutation=model.slot("mutation").value();if(mutation!=null&&mutation.loading)return;
+    if(model.checkoutBody!=null){
+      Ui.confirm(this,"Kiểm tra lần thêm trước?","Gửi lại cùng danh sách để xác nhận. Những mục đã vào tủ sẽ không được thêm lần nữa.",()->perform(api().moveMany(com.google.gson.JsonParser.parseString(model.checkoutBody).getAsJsonObject()),"Đã mua đủ và thêm vào tủ"));return;
+    }
+    collecting=true;progress.setVisibility(View.VISIBLE);
+    ApiService source=api();new Thread(()->{
+      try{
+        java.util.LinkedHashMap<Long,Shopping> snapshot=new java.util.LinkedHashMap<>();
+        for(int index=1;index<=5;index++){
+          retrofit2.Response<Page<Shopping>> response=source.shopping("OPEN",null,index,100).execute();
+          if(!response.isSuccessful()||response.body()==null)throw new IllegalArgumentException(RetrofitClient.message(response));
+          Page<Shopping> data=response.body();
+          if(data.pagination!=null&&data.pagination.total>500)throw new IllegalArgumentException("Danh sách hơn 500 mục. Chọn một vài mục để thêm trước.");
+          for(Shopping item:data.values())snapshot.put(item.id,item);
+          if(data.pagination==null||index>=data.pagination.totalPages)break;
+        }
+        List<Shopping> items=new ArrayList<>(snapshot.values());
+        com.google.gson.JsonArray entries=new com.google.gson.JsonArray();StringBuilder summary=new StringBuilder();
+        for(Shopping item:items){JsonObject entry=new JsonObject();entry.addProperty("id",item.id);entry.addProperty("quantity",item.quantity);entries.add(entry);summary.append(item.name).append(": ").append(amount(item.quantity,item.unit)).append('\n');}
+        JsonObject body=new JsonObject();body.add("items",entries);
+        runOnUiThread(()->{
+          collecting=false;if(isFinishing()||isDestroyed())return;progress.setVisibility(View.GONE);
+          if(items.isEmpty()){Ui.info(this,"Đã đủ đồ","Không còn mục nào cần đưa vào tủ.");return;}
+          TextView text=Ui.text(this,summary.toString()+"\nXác nhận đã mua đúng các lượng trên. Hạn dùng để trống; có thể thêm sau.",14,false);
+          text.setPadding(Ui.dp(this,22),Ui.dp(this,8),Ui.dp(this,22),Ui.dp(this,8));android.widget.ScrollView scroll=new android.widget.ScrollView(this);scroll.addView(text);
+          new MaterialAlertDialogBuilder(this).setTitle("Thêm "+items.size()+" mục vào tủ?").setView(scroll).setNegativeButton("Chưa mua đủ",null).setPositiveButton("Đã mua đủ",(dialog,which)->{
+            model.checkoutBody=body.toString();perform(api().moveMany(body),"Đã mua đủ và thêm vào tủ");
+          }).show();
+        });
+      }catch(Exception failure){runOnUiThread(()->{collecting=false;if(!isFinishing()&&!isDestroyed()){progress.setVisibility(View.GONE);showError(failure.getMessage());}});}
+    },"shopping-checkout-preview").start();
+  }
   private void share(String text) {
     startActivity(
         Intent.createChooser(

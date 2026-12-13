@@ -60,6 +60,8 @@ public final class PlanweekActivity extends SessionActivity {
     model = new ViewModelProvider(this).get(ScreenModel.class);
     searchHandler = new Handler(Looper.getMainLooper());
     LinearLayout root = findViewById(R.id.screen_actions);
+    MaterialButton auto=Ui.button(this,"Bếp xếp thực đơn",()->startActivity(new Intent(this,RandomPlanActivity.class)));
+    auto.setIconResource(R.drawable.ic_plan);LinearLayout.LayoutParams autoParams=Ui.match();autoParams.setMargins(Ui.dp(this,16),0,Ui.dp(this,16),Ui.dp(this,4));root.addView(auto,autoParams);
     MaterialToolbar toolbar = findViewById(R.id.toolbar);
     toolbar.setTitle(extraTitle());
     toolbar.setNavigationIcon(R.drawable.ic_back);

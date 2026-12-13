@@ -270,6 +270,9 @@ public final class DayPlanActivity extends SessionActivity {
     HorizontalScrollView types = new HorizontalScrollView(this);
     types.setHorizontalScrollBarEnabled(false);
     LinearLayout filters = Ui.row(this);
+    MaterialButton frequent=Ui.outline(this,"frequent".equals(model.sort)?"✓ Hay nấu":"Hay nấu",()->{});
+    frequent.setOnClickListener(v->{model.sort="frequent".equals(model.sort)?"match":"frequent";frequent.setText("frequent".equals(model.sort)?"✓ Hay nấu":"Hay nấu");loadCatalog(true);});
+    filters.addView(frequent);
     types.addView(filters);
     top.addView(types);
     for (int i = -1; i < DishTypes.CODES.length; i++) {
@@ -368,6 +371,7 @@ public final class DayPlanActivity extends SessionActivity {
     command.addProperty("meal", model.meal);
     command.addProperty("search", model.query);
     command.addProperty("cuisine", model.cuisine);
+    command.addProperty("sort",model.sort);
     if (model.dishType != null) command.addProperty("dishType", model.dishType);
     command.addProperty("page", model.page);
     command.addProperty("limit", 30);
@@ -699,7 +703,7 @@ public final class DayPlanActivity extends SessionActivity {
     @Override
     public void onBindViewHolder(ChoiceHolder holder, int position) {
       Recipe recipe = model.catalog.get(position);
-      holder.title.setText(recipe.name);
+      holder.title.setText(recipe.name+(recipe.cookedCount>0?" · "+recipe.cookedCount+" lần":""));
       boolean selected = model.selected.containsKey(DayPlanModel.key(model.meal, recipe.id));
       holder.detail.setText(
           DishTypes.label(recipe.dishType)

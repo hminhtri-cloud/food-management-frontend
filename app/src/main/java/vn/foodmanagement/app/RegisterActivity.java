@@ -117,7 +117,9 @@ public final class RegisterActivity extends AppCompatActivity {
     error = findViewById(R.id.auth_error);
     progress = findViewById(R.id.auth_progress);
     submit = findViewById(R.id.auth_submit);
-    field("name", "Họ và tên", InputType.TYPE_CLASS_TEXT);
+    Ui.Field nameField=field("name", "Họ và tên", InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PERSON_NAME|InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+    nameField.edit.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PERSON_NAME|InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+    if(android.os.Build.VERSION.SDK_INT>=24)nameField.edit.setImeHintLocales(android.os.LocaleList.forLanguageTags("vi-VN,en-US"));
     field("email", "Email (có thể bỏ trống nếu dùng SĐT)", InputType.TYPE_CLASS_TEXT);
     field("phone", "Số điện thoại", InputType.TYPE_CLASS_PHONE);
     field(

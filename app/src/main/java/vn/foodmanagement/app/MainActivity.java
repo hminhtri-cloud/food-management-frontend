@@ -58,6 +58,10 @@ public final class MainActivity extends SessionActivity {
     model = new ViewModelProvider(this).get(ScreenModel.class);
     searchHandler = new Handler(Looper.getMainLooper());
     LinearLayout root = findViewById(R.id.screen_actions);
+    LinearLayout quick=Ui.row(this);quick.setPadding(Ui.dp(this,16),0,Ui.dp(this,16),0);
+    MaterialButton scan=Ui.outline(this,"Chụp nguyên liệu",()->startActivity(new Intent(this,IngredientRecognitionActivity.class).putExtra("camera",true)));scan.setIconResource(R.drawable.ic_camera);
+    quick.addView(scan,new LinearLayout.LayoutParams(0,-2,1));
+    quick.addView(Ui.outline(this,"Đi chợ",()->ScreenNavigation.open(this,"shopping")),new LinearLayout.LayoutParams(0,-2,1));root.addView(quick);
     MaterialToolbar toolbar = findViewById(R.id.toolbar);
     toolbar.setTitle(extraTitle());
     toolbar.setNavigationIcon(R.drawable.ic_back);
@@ -315,7 +319,7 @@ public final class MainActivity extends SessionActivity {
     {
       single("summary", api().summary());
       single(
-          "suggestions", api().recommendationsByType("", "all", 1, true, null, "VIETNAMESE", 1, 4));
+          "suggestions", api().recommendationsByType("", "all", 1, null, null, "VIETNAMESE", 1, 4));
     }
   }
 
@@ -380,15 +384,8 @@ public final class MainActivity extends SessionActivity {
         new Row(
                 "recipe:" + recipe.id,
                 recipe.name,
-                DishTypes.label(recipe.dishType)
-                    + " · "
-                    + (recipe.regionName == null ? "" : recipe.regionName + " · ")
-                    + "Khớp "
-                    + recipe.matchPercentage
-                    + "% theo loại nguyên liệu\n"
-                    + (recipe.canCook
-                        ? "Đủ định lượng cho " + model.servings + " phần cơ sở"
-                        : "Cần kiểm tra định lượng còn thiếu")
+                DishTypes.label(recipe.dishType)+" · "+(recipe.canCook?"Tủ đã đủ nguyên liệu":"Xem những gì cần mua")
+                    +(recipe.cookedCount>0?" · Đã nấu "+recipe.cookedCount+" lần":"")
                     + (Boolean.FALSE.equals(recipe.matchesPreferences)
                         ? "\n⚠ Có nguyên liệu trùng danh sách kiêng / dị ứng"
                         : ""))
@@ -600,60 +597,36 @@ public final class MainActivity extends SessionActivity {
           new Row(
               "hello",
               "Chào " + client.session.name() + "!",
-              "Một bữa ngon bắt đầu từ những gì bạn đang có."));
+                       "Hôm nay ăn gì? Để Bếp giúp nhé.").compact());
       Summary summary = cached("summary");
       if (summary != null) {
         rows.add(
             new Row(
                     "summary",
-                    summary.totalItems + " lô nguyên liệu trong tủ",
+                    summary.totalItems + " nguyên liệu trong tủ",
                     summary.expiringSoonItems
                         + " sắp hết hạn · "
                         + summary.expiredItems
-                        + " đã hết hạn\n"
-                        + summary.freshItems
-                        + " còn hạn · "
-                        + summary.noExpiryItems
-                        + " không hạn dùng")
-                .action("Mở tủ lạnh", () -> ScreenNavigation.open(MainActivity.this, "fridge")));
+                        + " đã hết hạn")
+                .compact().tap(() -> ScreenNavigation.open(MainActivity.this, "fridge")));
       }
-      rows.add(
-          new Row("quick-actions", "Tiện ích gian bếp", "Mở nhanh các chức năng của Bếp Nhà.")
-              .action(
-                  "Tất cả chức năng", () -> ScreenNavigation.open(MainActivity.this, "features"))
-              .action(
-                  "Nhắc hạn nguyên liệu",
-                  () -> ScreenNavigation.open(MainActivity.this, "reminders"))
-              .action("Món yêu thích", () -> ScreenNavigation.open(MainActivity.this, "favorites"))
-              .action(
-                  "Gia đình & tủ chung",
-                  () -> ScreenNavigation.open(MainActivity.this, "households")));
-      rows.add(
-          new Row(
-                  "shop",
-                  "Mua đủ, dùng hết",
-                  "Gom nguyên liệu thiếu từ món ăn và chuyển đồ đã mua vào tủ.")
-              .action(
-                  "Danh sách mua sắm", () -> ScreenNavigation.open(MainActivity.this, "shopping")));
+      rows.add(new Row("auto-plan","Để Bếp xếp bữa ăn","Chọn số ngày và bữa, Bếp lo danh sách cần mua.")
+          .action("Lên thực đơn tự động",()->startActivity(new Intent(this,RandomPlanActivity.class))));
       Page<Recipe> suggestions = cached("suggestions");
       if (suggestions != null) {
         rows.add(
             new Row(
                 "suggest-title",
-                "Món có thể nấu ngay",
-                "Đã kiểm tra định lượng của tủ lạnh hiện tại."));
+                "Món gợi ý",
+                "").compact());
         for (Recipe recipe : suggestions.values()) rows.add(recipeRow(recipe));
         if (suggestions.values().isEmpty())
           rows.add(
               new Row(
                   "no-suggestions",
-                  "Chưa có món đủ định lượng",
-                  "Thêm nguyên liệu hoặc khám phá món để biết cần mua gì. Có nguyên liệu không đồng"
-                      + " nghĩa đủ lượng."));
+                  "Chưa có món phù hợp",
+                  "Thử xem tất cả món hoặc đổi khẩu vị.").compact());
       }
-      rows.add(
-          new Row("week-action", "Lên thực đơn tuần", "Giảm những lần nghĩ xem hôm nay ăn gì.")
-              .action("Mở thực đơn", () -> ScreenNavigation.open(MainActivity.this, "plans")));
     }
     rows(rows);
   }

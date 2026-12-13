@@ -28,4 +28,8 @@ public abstract class SessionActivity extends AppCompatActivity {
               }
             });
   }
+  @Override protected void onPostCreate(@Nullable Bundle state){
+    super.onPostCreate(state);
+    if(client.session.loggedIn())AiPet.attach(this);
+  }
 }

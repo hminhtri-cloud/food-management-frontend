@@ -1,8 +1,59 @@
 # Android completion — 11/12/2026
 
-> **Mới nhất:** emulator đã chạy **21/21 instrumentation tests pass**, bao gồm
-> Camera và 5 bài AI; 37/37 unit tests, lint/debug/release R8 đều pass sau sửa.
-> Các dòng thiếu dung lượng bên dưới là lịch sử. Chưa thử trên điện thoại vật lý.
+## Cập nhật Git — 13/12/2026
+
+- Metadata repo gốc hiện truy cập lại được; giữ nguyên lịch sử Git.
+- Theo yêu cầu anh, sử dụng nhánh `completion/20261211-android` tại
+  `https://github.com/hminhtri-cloud/food-management-frontend`.
+- Không thêm APK, keystore, google-services.json, `.emulator` hoặc build output.
+  APK bàn giao nằm ngoài repo. Push source không đồng nghĩa backend đã deploy.
+
+## Bản đơn giản hóa 1.1.0 — 12/12/2026
+
+- Camera là nút Thêm mặc định trong tủ; nhập tay nằm trong lựa chọn phụ.
+- Pet Hỏi Bếp ở góc mở chat, không xin quyền vẽ đè hệ thống; chừa khoảng cuộn
+  cuối danh sách để người dùng có thể kéo nội dung khỏi vùng pet.
+- Scan dạng dòng ngắn, chọn sẵn tên đã khớp nhưng vẫn xác nhận chung; sửa từng
+  dòng trong hộp cuộn dùng được khi bàn phím hiện. Không tự suy đoán lượng.
+- Tủ và mua sắm dùng dòng gọn; tủ có nhóm, ẩn hết lượng, một mục Bỏ khỏi tủ.
+  Đơn vị trống dùng mặc định danh mục; mẹo chọn tươi trong chi tiết.
+- Bếp xếp thực đơn chọn số ngày/bữa, theo tủ hoặc tự do; sau xác nhận mở ngay
+  danh sách cần mua. Đã mua đủ chuyển cả snapshot vào tủ, không chỉ trang đầu.
+- Gạo/gia vị có sẵn có thể tắt; thêm sắp xếp Hay nấu theo chính người dùng.
+- Tên đăng ký giữ dấu tiếng Việt; nút auth nhẹ màu và giảm chữ giải thích.
+- VersionCode 2, versionName 1.1.0. Không nhúng Gemini key; hai URL public được
+  đặt qua Gradle property, không dùng địa chỉ emulator trong bản giao.
+
+### Kiểm chứng và giới hạn
+
+- Lượt cuối **26/26 instrumentation pass** trên database mới và danh mục thật,
+  không skip. Test chờ debounce/HTTP trước click và cuộn tới nguyên liệu để
+  tránh click vào view đang được thay hoặc tìm nội dung ngoài màn hình.
+  Bằng chứng `.emulator/instrumentation.txt`, 24 ảnh `.emulator/screenshots/`.
+  Đã xem lại ảnh tủ 40 mục, scan review và preview thực đơn tuần.
+- Backend 94/94 và Admin Web 16/16 pass trên PostgreSQL/HTTP local thật.
+- Build cuối version 1.1.0: **39/39 unit tests pass**, lint 0 errors và 440
+  warnings; debug + release R8 đều thành công. Hai bài mới kiểm tra đơn vị
+  mặc định, không bịa lượng và chỉ chọn sẵn nguyên liệu đã khớp.
+- APK public đã kiểm tra hai endpoint trong DEX, không còn URL backend emulator;
+  `apksigner verify` chữ ký debug thành công; versionCode 2.
+- Bản cài thử:
+  `/Users/huynhminhtri/project/food-delivery-1.1.0-20261212/BepNha-1.1.0-public-debug.apk`.
+  SHA-256 `2256619b708fbcf0b72c97d45828eaf32fd0289f029b6042eaef5a8c5ac11289`.
+  Bản release unsigned cùng thư mục vẫn cần owner ký trước phân phối.
+- AI instrumentation dùng transport giả lập, không đại diện Gemini production.
+  Camera emulator thật; chưa thử điện thoại vật lý.
+- **Chưa deploy backend mới**: AWS lab explicit deny, SSH timeout, API public
+  HTTP 530. Cài APK không tự khôi phục server và không tự nạp dữ liệu production.
+- Quyết định đầy đủ:
+  [`../food-completion-backend/docs/simple-experience.md`](../food-completion-backend/docs/simple-experience.md).
+  Quy trình phát hành khi hạ tầng được khôi phục:
+  [`../food-completion-backend/docs/simple-experience-release.md`](../food-completion-backend/docs/simple-experience-release.md).
+
+## Lịch sử bản trước
+
+> Emulator bản trước chạy 21/21 instrumentation tests pass, 37/37 unit tests.
+> Các dòng thiếu dung lượng bên dưới là lịch sử.
 
 Nhánh `completion/20261211-android`, snapshot từ repo gốc có thay đổi chưa commit.
 Không ghi đè repo gốc. Nhật ký quyết định và kiểm chứng backend/frontend tổng hợp:

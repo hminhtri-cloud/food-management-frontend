@@ -24,14 +24,17 @@ async function serve(){
   await pool.end();};
  try{
    const hash=await bcrypt.hash(password,4);
+   for(const name of ['compactFridgeHasFortyRowsCategoriesAndOneRemoval','petOpensChatAndCameraIsTheDefaultAddAction','randomWeekShowsShoppingAfterConfirmation','boughtEverythingMovesTheSnapshotOnlyOnce','vietnameseNameSurvivesRegistrationRecreation']){
+    users.push((await pool.query("INSERT INTO users(email,password_hash,full_name,role) VALUES($1,$2,'UI đơn giản','USER') RETURNING id",[`${prefix}-simple-${name}@example.com`,hash])).rows[0].id);
+   }
    for(const name of ['directoryHasVisibleEntryPointsForAllThreeAiFeatures','chatConsentRotationAndClearDoNotWriteStock','receiptPickerRequiresReviewAndImportsOnlyOnceAcrossRecreation','realSystemCameraReturnsPhotoForReviewAndDoesNotAutoImport','providerErrorKeepsDraftAndCanBeRetriedWithoutStockChanges']){
     users.push((await pool.query("INSERT INTO users(email,password_hash,full_name,role) VALUES($1,$2,'AI UI E2E','USER') RETURNING id",[`${prefix}-ai-${name}@example.com`,hash])).rows[0].id);
    }
   for(const role of ['USER','ADMIN'])users.push((await pool.query("INSERT INTO users(email,password_hash,full_name,role) VALUES($1,$2,'Frontend E2E',$3) RETURNING id",[`${prefix}-${role}@example.com`,hash,role])).rows[0].id);
   category=(await pool.query('INSERT INTO ingredient_categories(name) VALUES($1) RETURNING id',[prefix])).rows[0].id;
   region=(await pool.query('INSERT INTO regions(name) VALUES($1) RETURNING id',[prefix])).rows[0].id;
-  const ingredientName=`Ức gà kiểm thử ${prefix.slice(-8)}`;
-   ingredients.push((await pool.query("INSERT INTO ingredients(name,category_id,default_unit) VALUES($1,$2,'g') RETURNING id",[ingredientName,category])).rows[0].id);
+   const ingredientName=`Ức gà kiểm thử ${prefix.slice(-8)}`;
+    ingredients.unshift((await pool.query("INSERT INTO ingredients(name,category_id,default_unit) VALUES($1,$2,'g') RETURNING id",[ingredientName,category])).rows[0].id);
    if(process.env.FOOD_E2E_AI_STUB==='1'){
     // Test-process transport only. No production endpoint or bypass is installed.
     process.env.GEMINI_API_KEY='e2e-no-real-network-key';
@@ -68,8 +71,8 @@ async function serve(){
    await pool.query("INSERT INTO recipe_ingredients(recipe_id,ingredient_id,quantity,unit) VALUES($1,$2,10,'g')",[internationalRecipe,ingredients[0]]);
    const sourceRecipeName=`Món Việt theo nguồn kiểm thử ${prefix.slice(-8)}`;
    const sourceRecipe=(await pool.query("INSERT INTO recipes(slug,name,region_id,cuisine,dish_type,source_url) VALUES($1,$2,$3,'VIETNAMESE','SAVORY','https://example.com/guide') RETURNING id",[prefix+'-source',sourceRecipeName,region])).rows[0].id;
-   ingredients.push((await pool.query("INSERT INTO ingredients(name,category_id,default_unit) VALUES($1,$2,'g') RETURNING id",[prefix+'-pepper',category])).rows[0].id);
-   await pool.query("INSERT INTO recipe_ingredients(recipe_id,ingredient_id,quantity,unit,measure_text) VALUES($1,$2,10,'g',NULL),($1,$3,NULL,'g','Tiêu đen nêm theo khẩu vị')",[sourceRecipe,ingredients[0],ingredients[1]]);
+    const pepper=(await pool.query("INSERT INTO ingredients(name,category_id,default_unit) VALUES($1,$2,'g') RETURNING id",[prefix+'-pepper',category])).rows[0].id;ingredients.push(pepper);
+    await pool.query("INSERT INTO recipe_ingredients(recipe_id,ingredient_id,quantity,unit,measure_text) VALUES($1,$2,10,'g',NULL),($1,$3,NULL,'g','Tiêu đen nêm theo khẩu vị')",[sourceRecipe,ingredients[0],pepper]);
   for(const app of[userApp,adminApp]){const server=app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));servers.push(server);}
   const data={kind:'bep-nha-e2e',pid:process.pid,namespace:prefix,identifier:`${prefix}-USER@example.com`,adminIdentifier:`${prefix}-ADMIN@example.com`,password,ingredientId:ingredients[0],ingredientName,recipeId:recipe,recipeName:`Gà áp chảo kiểm thử ${prefix.slice(-8)}`,userUrl:`http://10.0.2.2:${servers[0].address().port}/`,adminUrl:`http://10.0.2.2:${servers[1].address().port}/`};
    data.plannerRecipeNames=plannerRecipeNames;

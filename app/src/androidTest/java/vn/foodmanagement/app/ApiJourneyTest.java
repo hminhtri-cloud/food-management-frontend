@@ -73,9 +73,9 @@ public class ApiJourneyTest {
     @Test public void userCanAddDecimalFridgeItemThroughUIAndRotate()throws Exception{
         ApiService api=login(false);int before=ok(api.fridge(null,null)).values().size();
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
-            onView(isRoot()).perform(waitFor(withText(before+" lô nguyên liệu trong tủ")));
+            onView(isRoot()).perform(waitFor(withText(before+" nguyên liệu trong tủ")));
             screenshot("home");
-            onView(withId(R.id.nav_fridge)).perform(click());onView(withText("Thêm")).perform(click());
+            onView(withId(R.id.nav_fridge)).perform(click());onView(withContentDescription("More options")).perform(click());onView(withText("Nhập tay")).perform(click());
             onView(withText("Chọn nguyên liệu từ danh mục")).perform(scrollTo(),click());
             onView(withHint("Gõ tên để tìm")).perform(replaceText(args.getString("ingredientName")),closeSoftKeyboard());
             onView(isRoot()).perform(waitFor(withText(args.getString("ingredientName")+" · g")));
@@ -87,9 +87,12 @@ public class ApiJourneyTest {
             screenshot("fridge");
             String recipeName=ok(api.recipe(recipeId,1)).recipe.name;
             onView(withId(R.id.nav_recipes)).perform(click());onView(allOf(withHint("Tìm theo tên"),isDisplayed())).perform(replaceText(recipeName),closeSoftKeyboard());
+            onView(isRoot()).perform(new ViewAction(){public Matcher<View> getConstraints(){return isRoot();}public String getDescription(){return "Allow the 350 ms catalog search debounce to issue its request";}public void perform(UiController controller,View root){controller.loopMainThreadForAtLeast(500);}});
+            onView(isRoot()).perform(new ViewAction(){public Matcher<View> getConstraints(){return isRoot();}public String getDescription(){return "Wait for catalog HTTP result";}public void perform(UiController controller,View root){long until=System.currentTimeMillis()+15000;do{View progress=root.findViewById(R.id.progressBar);if(progress!=null&&progress.getVisibility()==View.GONE)return;controller.loopMainThreadForAtLeast(50);}while(System.currentTimeMillis()<until);throw new AssertionError("Catalog is still loading");}});
             Matcher<View> selectedRecipe=allOf(withText(recipeName),isDisplayed(),not(isAssignableFrom(android.widget.EditText.class)));
-            onView(isRoot()).perform(waitFor(selectedRecipe));onView(selectedRecipe).perform(click());
-            onView(isRoot()).perform(waitFor(withText(containsString(args.getString("ingredientName")))));
+            onView(isRoot()).perform(waitFor(selectedRecipe));onView(isRoot()).perform(reveal(selectedRecipe));onView(selectedRecipe).perform(click());
+            onView(isRoot()).perform(new ViewAction(){public Matcher<View> getConstraints(){return isRoot();}public String getDescription(){return "Wait for recipe ingredients, including below the fold";}public void perform(UiController controller,View root){long until=System.currentTimeMillis()+15000;Matcher<View> ingredient=withText(containsString(args.getString("ingredientName")));do{if(exists(root,ingredient))return;controller.loopMainThreadForAtLeast(50);}while(System.currentTimeMillis()<until);throw new AssertionError("Recipe ingredient not loaded");}});
+            onView(withText(containsString(args.getString("ingredientName")))).perform(scrollTo()).check(matches(isDisplayed()));
             androidx.test.espresso.Espresso.pressBack();
             onView(withId(R.id.nav_fridge)).perform(click());onView(isRoot()).perform(waitFor(withText("Tủ lạnh của bạn")));
             withVisibleActivity(activity->activity.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
@@ -157,7 +160,7 @@ public class ApiJourneyTest {
         ApiService api=login(false);Shopping item=ok(api.addShopping(body("ingredientId",ingredientId,"quantity",0.5,"unit","kg"))).item;ok(api.editShopping(item.id,body("purchased",true)));
         android.content.Intent intent=new android.content.Intent(app,ShoppingListActivity.class);
         try(ActivityScenario<ShoppingListActivity> scenario=ActivityScenario.launch(intent)){
-            onView(isRoot()).perform(waitFor(withText("Chọn nhiều mục → Đưa vào tủ")));onView(withText("Chọn nhiều mục → Đưa vào tủ")).perform(click());
+            onView(isRoot()).perform(waitFor(withText("Đã mua đủ — thêm vào tủ")));onView(withContentDescription("More options")).perform(click());onView(withText("Chọn một vài mục")).perform(click());
             onView(isRoot()).perform(waitFor(withHint("Lượng thực tế (kg)")));onView(withHint("Lượng thực tế (kg)")).perform(scrollTo(),replaceText("0.45"),closeSoftKeyboard());onView(withText("Chuyển các mục đã chọn")).perform(scrollTo(),click());onView(isRoot()).perform(waitFor(withText("Danh sách mua sắm")));
             Shopping moved=ok(api.shopping("MOVED",args.getString("ingredientName"),1,100)).values().stream().filter(value->value.id==item.id).findFirst().get();assertEquals(0.45,moved.quantity,0);assertNotNull(moved.fridgeItemId);ok(api.deleteFridge(moved.fridgeItemId));
         }finally{api.deleteShopping(item.id).execute();}
@@ -212,12 +215,12 @@ public class ApiJourneyTest {
             boolean saved=false;for(int i=0;i<40&&!saved;i++){saved=ok(api.dayPlan(day)).plans.size()==1;if(!saved)android.os.SystemClock.sleep(100);}assertTrue(saved);
         }
         Plan plan=ok(api.dayPlan(day)).plans.get(0);Ingredient held=ok(api.fridge(null,null)).values().stream().filter(item->item.id==batch.id).findFirst().get();assertEquals(500,held.reservedQuantity,0);assertEquals(0,held.freeQuantity,0);
-        try(ActivityScenario<FridgeActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,FridgeActivity.class))){onView(isRoot()).perform(waitFor(withText(containsString("Đã dành cho thực đơn: 500 g"))));screenshot("reservation-fridge");}
+        try(ActivityScenario<FridgeActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,FridgeActivity.class))){onView(isRoot()).perform(waitFor(withText(containsString("Đã dành 500 g"))));screenshot("reservation-fridge");}
         try(ActivityScenario<RecipeDetailActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,RecipeDetailActivity.class).putExtra("id",recipeId).putExtra("planId",plan.id).putExtra("servings",1))){
             onView(isRoot()).perform(waitFor(withText("Nguyên liệu")));onView(withText("Ghi nhận đã nấu")).perform(scrollTo(),click());onView(isRoot()).perform(waitFor(withHint("Số phần cơ sở")));onView(withText("Xác nhận đã nấu")).perform(scrollTo(),click());
             boolean cooked=false;for(int i=0;i<40&&!cooked;i++){cooked=ok(api.dayPlan(day)).plans.get(0).cookingSessionId!=null;if(!cooked)android.os.SystemClock.sleep(100);}assertTrue("Cooking from UI releases linked plan hold",cooked);
         }
-        held=ok(api.fridge(null,null)).values().stream().filter(item->item.id==batch.id).findFirst().get();assertEquals(0,held.reservedQuantity,0);assertEquals(0,held.quantity,0);ok(api.deletePlan(plan.id));ok(api.deleteFridge(batch.id));
+        assertFalse(ok(api.fridge(null,null)).values().stream().anyMatch(item->item.id==batch.id));ok(api.deletePlan(plan.id));ok(api.deleteFridge(batch.id));
     }
     @Test public void cuisineTabsKeepSelectedDishesAcrossVietnameseAndInternational()throws Exception{
         ApiService api=login(false);String day=LocalDate.now().plusDays(20).toString(),vietnamese=ok(api.recipe(recipeId,1)).recipe.name,international=args.getString("internationalRecipeName"),suffix=args.getString("namespace").substring(args.getString("namespace").length()-8);
@@ -240,6 +243,7 @@ public class ApiJourneyTest {
     private static ViewAction reveal(Matcher<View> matcher){return new ViewAction(){public Matcher<View> getConstraints(){return isRoot();}public String getDescription(){return"Scroll feature list to visible action";}public void perform(UiController controller,View root){long until=System.currentTimeMillis()+15000;do{if(find(root,matcher))return;androidx.recyclerview.widget.RecyclerView list=recycler(root);if(list!=null)list.scrollBy(0,240);controller.loopMainThreadForAtLeast(150);}while(System.currentTimeMillis()<until);throw new AssertionError("Could not reach "+matcher);}};}
     private static androidx.recyclerview.widget.RecyclerView recycler(View view){if(!view.isShown())return null;if(view instanceof androidx.recyclerview.widget.RecyclerView)return(androidx.recyclerview.widget.RecyclerView)view;if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int i=0;i<group.getChildCount();i++){androidx.recyclerview.widget.RecyclerView result=recycler(group.getChildAt(i));if(result!=null)return result;}}return null;}
     private static ViewAction waitFor(Matcher<View> matcher){return new ViewAction(){public Matcher<View> getConstraints(){return isRoot();}public String getDescription(){return"Wait for backend-driven UI";}public void perform(UiController controller,View root){long until=System.currentTimeMillis()+15000;do{if(find(root,matcher))return;controller.loopMainThreadForAtLeast(50);}while(System.currentTimeMillis()<until);throw new AssertionError("Timed out waiting for "+matcher);}};}
+    private static boolean exists(View view,Matcher<View> matcher){if(matcher.matches(view))return true;if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int i=0;i<group.getChildCount();i++)if(exists(group.getChildAt(i),matcher))return true;}return false;}
     private static boolean find(View view,Matcher<View> matcher){if(isCompletelyDisplayed().matches(view)&&matcher.matches(view))return true;if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int i=0;i<group.getChildCount();i++)if(find(group.getChildAt(i),matcher))return true;}return false;}
     private void screenshot(String name)throws Exception{android.os.SystemClock.sleep(500);InstrumentationRegistry.getInstrumentation().waitForIdleSync();Bitmap image=InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();if(image==null)return;java.io.File dir=app.getExternalFilesDir("screenshots");if(dir!=null){dir.mkdirs();try(java.io.FileOutputStream out=new java.io.FileOutputStream(new java.io.File(dir,name+".png"))){image.compress(Bitmap.CompressFormat.PNG,100,out);}}image.recycle();}
 }
