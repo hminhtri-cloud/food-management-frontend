@@ -19,4 +19,5 @@ public class Recipe {
     public int quantityMatchPercentage,reservedIngredientCount;
     public boolean selected;
     public Long planId;
+    public int cookedCount;
 }

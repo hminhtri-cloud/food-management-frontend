@@ -11,9 +11,9 @@
             <TextView android:text="Bếp gọn mỗi ngày. Dùng hết nguyên liệu, nấu món bạn thích."
                 android:textSize="17sp" android:layout_width="match_parent" android:layout_height="wrap_content" />
             <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
-        <com.google.android.material.button.MaterialButton android:id="@+id/auth_user" android:text="Người dùng"
+        <com.google.android.material.button.MaterialButton style="@style/Widget.BepNha.SoftButton" android:id="@+id/auth_user" android:text="Người dùng"
             android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/auth_admin" android:text="Quản trị"
+        <com.google.android.material.button.MaterialButton style="@style/Widget.BepNha.QuietButton" android:id="@+id/auth_admin" android:text="Quản trị"
             android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" />
         </LinearLayout>
             <TextView android:id="@+id/auth_heading" android:text="Chào mừng trở lại" android:textSize="24sp" android:textStyle="bold"
@@ -38,12 +38,12 @@
                 android:layout_width="match_parent" android:layout_height="wrap_content" />
             <ProgressBar android:id="@+id/auth_progress" android:visibility="gone"
                 android:layout_width="wrap_content" android:layout_height="wrap_content" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/auth_submit" android:text="Đăng nhập"
+            <com.google.android.material.button.MaterialButton style="@style/Widget.BepNha.SoftButton" android:id="@+id/auth_submit" android:text="Đăng nhập"
             android:layout_width="match_parent" android:layout_height="wrap_content" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/auth_register" android:text="Chưa có tài khoản? Đăng ký"
-            android:layout_width="match_parent" android:layout_height="wrap_content" /><com.google.android.material.button.MaterialButton android:id="@+id/auth_forgot" android:text="Quên mật khẩu"
+            <com.google.android.material.button.MaterialButton style="@style/Widget.BepNha.QuietButton" android:id="@+id/auth_register" android:text="Chưa có tài khoản? Đăng ký"
+            android:layout_width="match_parent" android:layout_height="wrap_content" /><com.google.android.material.button.MaterialButton style="@style/Widget.BepNha.QuietButton" android:id="@+id/auth_forgot" android:text="Quên mật khẩu"
             android:layout_width="match_parent" android:layout_height="wrap_content" />
-            <TextView android:text="Phiên đăng nhập được mã hóa bằng Android Keystore. Ứng dụng không lưu mật khẩu."
+            <TextView android:text="Thông tin đăng nhập được giữ an toàn trên thiết bị."
                 android:textSize="13sp" android:layout_marginTop="16dp"
                 android:layout_width="match_parent" android:layout_height="wrap_content" />
         </LinearLayout>

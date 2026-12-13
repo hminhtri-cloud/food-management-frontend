@@ -16,6 +16,19 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.Assert.*;
 
 public class AiContractsTest {
+    @Test public void matchedDraftDefaultsUnitWithoutInventingQuantity(){
+        RecognitionItem item=new Gson().fromJson("{\"ingredientId\":1,\"defaultUnit\":\"kg\",\"quantity\":null}",RecognitionItem.class);
+        AiScanModel.Draft draft=new AiScanModel.Draft(item);
+        assertTrue(draft.selected);assertEquals("",draft.quantity);assertEquals("kg",draft.effectiveUnit());
+        draft.unit="  ";assertEquals("kg",draft.effectiveUnit());
+        draft.unit=" g ";assertEquals("g",draft.effectiveUnit());
+    }
+    @Test public void unmatchedDraftStaysUnselectedAndMissingCatalogUnitFallsBackToGrams(){
+        RecognitionItem item=new Gson().fromJson("{\"ingredientId\":null,\"quantity\":3,\"unit\":\"quả\"}",RecognitionItem.class);
+        AiScanModel.Draft draft=new AiScanModel.Draft(item);
+        assertFalse(draft.selected);assertEquals("3",draft.quantity);assertEquals("quả",draft.effectiveUnit());
+        draft.unit="";assertEquals("g",draft.effectiveUnit());assertEquals("3",draft.quantity);
+    }
     private ApiService api(MockWebServer server){
         return new Retrofit.Builder().baseUrl(server.url("/")).addConverterFactory(GsonConverterFactory.create()).build().create(ApiService.class);
     }

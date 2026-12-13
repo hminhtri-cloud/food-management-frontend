@@ -73,6 +73,11 @@ public interface ApiService {
     @PATCH("api/meal-plans/{id}") Call<Envelope> editPlan(@Path("id") long id,@Body JsonObject body);
     @DELETE("api/meal-plans/{id}") Call<Envelope> deletePlan(@Path("id") long id);
     @POST("api/meal-plans/shopping-list") Call<Envelope> planShopping(@Body JsonObject body);
+    @POST("api/meal-plans/generate") Call<JsonObject> generatePlan(@Body JsonObject body);
+    @POST("api/meal-plans/generate/confirm") Call<JsonObject> confirmGeneratedPlan(@Header("Idempotency-Key") String key,@Body JsonObject body);
+    @GET("api/pantry-settings") Call<JsonObject> pantrySettings();
+    @PUT("api/pantry-settings") Call<Envelope> pantrySettings(@Body JsonObject body);
+    @GET("api/recipes") Call<Page<Recipe>> recipesSorted(@Query("search") String search,@Query("regionIds") String regions,@Query("servings") int servings,@Query("canCook") Boolean canCook,@Query("dishType") String dishType,@Query("cuisine") String cuisine,@Query("sort") String sort,@Query("page") int page,@Query("limit") int limit);
     @GET("api/cooking-sessions") Call<Page<Cooking>> history(@Query("search") String search,@Query("page") int page,@Query("limit") int limit);
     @GET("api/cooking-sessions/{id}") Call<Envelope> cooking(@Path("id") long id);
     @POST("api/cooking-sessions") Call<Envelope> cook(@Header("Idempotency-Key") String key,@Body JsonObject body);

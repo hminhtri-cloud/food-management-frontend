@@ -63,7 +63,7 @@ public abstract class AiScanActivity extends SessionActivity {
         LinearLayout root=Ui.column(this);setContentView(root);Ui.insets(root);
         root.addView(Ui.toolbar(this,receiptMode()?"Scan hóa đơn":"Nhận diện nguyên liệu",true));
         LinearLayout body=Ui.form(this,root);
-        body.addView(Ui.text(this,"Ảnh được gửi tới Gemini qua backend để phân tích. Không gửi hóa đơn có thông tin cá nhân nếu chưa che. AI có thể đọc sai; hãy kiểm tra tên, lượng, đơn vị và hạn trước khi lưu.",15,false));
+        body.addView(Ui.text(this,"Chụp nguyên liệu hoặc chọn ảnh. Kiểm tra các dòng trước khi thêm vào tủ.",14,false));
         choose=Ui.button(this,"Chọn ảnh",()->consent(()->picker.launch(new String[]{"image/jpeg","image/png","image/webp"})));
         camera=Ui.outline(this,"Chụp ảnh",()->consent(this::takePhoto));
         body.addView(choose,Ui.match());body.addView(camera,Ui.match());
@@ -92,12 +92,15 @@ public abstract class AiScanActivity extends SessionActivity {
                 }else showError(result.error+" · Nếu mất mạng, giữ nguyên nội dung và gửi lại để không tạo trùng.");
             }
             if(!result.loading&&result.error==null&&result.data!=null&&model.importHandled!=result.version){
-                model.importHandled=result.version;model.submitted=true;
+                model.importHandled=result.version;model.submitted=true;app.changed();
                 showError("Đã thêm các mục đã xác nhận vào tủ lạnh.");
             }
             busy();
         });
         renderDrafts();busy();
+        if(getIntent().getBooleanExtra("camera",false)&&!model.cameraStarted&&model.drafts.isEmpty()){
+            model.cameraStarted=true;new Handler(Looper.getMainLooper()).post(()->consent(this::takePhoto));
+        }
     }
     private void consent(Runnable action){
         if(model.importBody!=null&&!model.submitted){showError("Kết quả lưu trước chưa rõ. Hãy xác nhận gửi lại hoặc kiểm tra tủ trước khi scan ảnh khác.");return;}
@@ -168,27 +171,42 @@ public abstract class AiScanActivity extends SessionActivity {
     }
     private void renderDrafts(){
         results.removeAllViews();
-        if(model.drafts.isEmpty()){results.addView(Ui.text(this,"Chưa có kết quả. Chọn/chụp ảnh rõ nét, đủ sáng.",14,false));return;}
+        if(model.drafts.isEmpty()){results.addView(Ui.text(this,"Chưa có ảnh. Chụp rõ, đủ sáng để Bếp nhận đúng hơn.",14,false));return;}
+        results.addView(Ui.text(this,"Kiểm tra danh sách",17,true));
         int index=0;
         for(AiScanModel.Draft draft:model.drafts){
             RecognitionItem item=draft.item;
+            final int rowIndex=index;
+            LinearLayout row=Ui.row(this);
             CheckBox selected=new CheckBox(this);
             selected.setTag("ai-select:"+index);
-            selected.setText((item.detectedName==null?"Nguyên liệu":item.detectedName)+" · "+Math.round((item.confidence==null?0:item.confidence)*100)+"%");
-            selected.setChecked(draft.selected);selected.setOnCheckedChangeListener((b,value)->draft.selected=value);results.addView(selected);
-            MaterialButton match=Ui.outline(this,item.ingredientName==null?"Chọn nguyên liệu chuẩn":item.ingredientName,()->{});
-            match.setOnClickListener(v->Pickers.show(this,"Chọn nguyên liệu",q->client.api().ingredients(q),i->i.name,i->{item.ingredientId=i.id;item.ingredientName=i.name;match.setText(i.name);}));
-            results.addView(match,Ui.match());
-            if(item.quantityNote!=null)results.addView(Ui.text(this,"Nguồn ảnh: "+item.quantityNote,13,false));
-            Ui.Field quantity=Ui.field(results,"Lượng thực tế",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL).value(draft.quantity);
-            quantity.edit.setTag("ai-quantity:"+index);bind(quantity,value->draft.quantity=value);
-            Ui.Field unit=Ui.field(results,"Đơn vị (kiểm tra kg/g/ml/gói…)",InputType.TYPE_CLASS_TEXT).value(draft.unit);
-            unit.edit.setTag("ai-unit:"+index);bind(unit,value->draft.unit=value);
-            Ui.Field expiry=Ui.field(results,"Hạn dùng YYYY-MM-DD (tùy chọn)",InputType.TYPE_CLASS_TEXT).value(draft.expiry);
-            expiry.edit.setTag("ai-expiry:"+index);bind(expiry,value->draft.expiry=value);
-            Ui.space(results,12);
+            String name=item.ingredientName!=null?item.ingredientName:item.detectedName==null?"Nguyên liệu":item.detectedName;
+            selected.setText(name+": "+(draft.quantity.isEmpty()?"chưa rõ lượng":draft.quantity+" "+draft.effectiveUnit())+(item.ingredientId==null?" · cần chọn tên":""));
+            selected.setTextSize(14);selected.setChecked(draft.selected);selected.setOnCheckedChangeListener((b,value)->draft.selected=value);
+            row.addView(selected,new LinearLayout.LayoutParams(0,-2,1));
+            MaterialButton edit=Ui.outline(this,"Sửa",()->editDraft(draft,rowIndex));edit.setContentDescription("Sửa "+name);edit.setTag("ai-edit:"+index);
+            edit.setPadding(Ui.dp(this,8),0,Ui.dp(this,8),0);edit.setTextSize(13);edit.setSingleLine(true);edit.setMinWidth(0);
+            row.addView(edit,new LinearLayout.LayoutParams(Ui.dp(this,72),-2));results.addView(row,Ui.match());
+            View divider=new View(this);divider.setBackgroundColor(Ui.color(this,R.color.line));results.addView(divider,new LinearLayout.LayoutParams(-1,Ui.dp(this,1)));
             index++;
         }
+        results.addView(Ui.text(this,"Bỏ chọn dòng không muốn thêm. Chưa rõ lượng thì bấm Sửa.",12,false));
+    }
+    private void editDraft(AiScanModel.Draft draft,int index){
+        LinearLayout body=Ui.column(this);body.setPadding(Ui.dp(this,22),Ui.dp(this,12),Ui.dp(this,22),0);
+        MaterialButton match=Ui.outline(this,draft.item.ingredientName==null?"Chọn nguyên liệu":draft.item.ingredientName,()->{});
+        match.setOnClickListener(v->Pickers.show(this,"Chọn nguyên liệu",q->client.api().ingredients(q),i->i.name,i->{
+            draft.item.ingredientId=i.id;draft.item.ingredientName=i.name;draft.item.defaultUnit=i.defaultUnit;draft.item.selectionTip=i.selectionTip;draft.selected=true;match.setText(i.name);
+        }));body.addView(match,Ui.match());
+        Ui.Field quantity=Ui.field(body,"Số lượng",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL).value(draft.quantity);
+        quantity.edit.setTag("ai-quantity:"+index);bind(quantity,value->draft.quantity=value);
+        Ui.Field unit=Ui.field(body,"Đơn vị (để trống dùng "+draft.effectiveUnit()+")",InputType.TYPE_CLASS_TEXT).value(draft.unit);
+        unit.edit.setTag("ai-unit:"+index);bind(unit,value->draft.unit=value);
+        Ui.Field expiry=Ui.field(body,"Hạn dùng (không bắt buộc)",InputType.TYPE_CLASS_TEXT).value(draft.expiry);
+        expiry.edit.setTag("ai-expiry:"+index);expiry.edit.setHint("YYYY-MM-DD");bind(expiry,value->draft.expiry=value);
+        if(draft.item.selectionTip!=null)body.addView(Ui.outline(this,"Mẹo chọn khi mua",()->Ui.info(this,"Mẹo chọn",draft.item.selectionTip)),Ui.match());
+        android.widget.ScrollView scroll=new android.widget.ScrollView(this);scroll.addView(body);
+        new MaterialAlertDialogBuilder(this).setTitle("Sửa nguyên liệu").setView(scroll).setPositiveButton("Xong",(d,w)->renderDrafts()).setNegativeButton("Đóng",(d,w)->renderDrafts()).setOnCancelListener(d->renderDrafts()).show();
     }
     private void bind(Ui.Field field,java.util.function.Consumer<String> changed){
         field.edit.addTextChangedListener(new TextWatcher(){
@@ -204,7 +222,7 @@ public abstract class AiScanActivity extends SessionActivity {
             for(AiScanModel.Draft draft:model.drafts)if(draft.selected){
                 if(draft.item.ingredientId==null)throw new IllegalArgumentException("Chọn nguyên liệu chuẩn cho "+draft.item.detectedName);
                 JsonObject item=new JsonObject();item.addProperty("ingredientId",draft.item.ingredientId);
-                item.addProperty("quantity",Validation.quantity(draft.quantity,false));item.addProperty("unit",Validation.required(draft.unit,"đơn vị"));
+                item.addProperty("quantity",Validation.quantity(draft.quantity,false));item.addProperty("unit",draft.effectiveUnit());
                 String expiry=Validation.date(draft.expiry,true);if(expiry==null)item.add("expiresAt",JsonNull.INSTANCE);else item.addProperty("expiresAt",expiry);
                 items.add(item);
             }

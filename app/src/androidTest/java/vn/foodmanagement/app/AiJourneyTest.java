@@ -113,16 +113,17 @@ public class AiJourneyTest {
         try(ActivityScenario<ReceiptScanActivity> scenario=ActivityScenario.launch(ReceiptScanActivity.class)){
             onView(withText("Chọn ảnh")).perform(scrollTo(),click());onView(withText("Tiếp tục")).perform(click());
             onView(isRoot()).perform(waitForTag("ai-select:0"));
-            onView(withTagValue(is("ai-select:0"))).perform(scrollTo()).check(matches(not(isChecked())));
+            onView(withTagValue(is("ai-select:0"))).perform(scrollTo()).check(matches(isChecked()));
             onView(withTagValue(is("ai-select:1"))).perform(scrollTo()).check(matches(not(isChecked())));
-            onView(withText("Chọn nguyên liệu chuẩn")).perform(scrollTo()).check(matches(isDisplayed()));
+            onView(withTagValue(is("ai-select:1"))).check(matches(withText(containsString("cần chọn tên"))));
             assertTrue(ok(api.fridge(null,null)).values().isEmpty());
-            onView(withTagValue(is("ai-quantity:0"))).perform(scrollTo(),replaceText("0.75"),closeSoftKeyboard());
+            onView(withTagValue(is("ai-edit:0"))).perform(scrollTo(),click());
+            onView(withTagValue(is("ai-quantity:0"))).perform(replaceText("0.75"),closeSoftKeyboard());
             onView(withTagValue(is("ai-unit:0"))).perform(scrollTo(),replaceText("kg"),closeSoftKeyboard());
             onView(withTagValue(is("ai-expiry:0"))).perform(scrollTo(),replaceText("2099-01-01"),closeSoftKeyboard());
-            onView(withTagValue(is("ai-select:0"))).perform(scrollTo(),click());
+            onView(withText("Xong")).perform(click());
             scenario.recreate();
-            onView(withTagValue(is("ai-quantity:0"))).perform(scrollTo()).check(matches(withText("0.75")));
+            onView(withTagValue(is("ai-select:0"))).perform(scrollTo()).check(matches(withText(containsString("0.75 kg"))));
             onView(withTagValue(is("ai-select:0"))).perform(scrollTo()).check(matches(isChecked()));
             screenshot("ai-receipt-review");
             onView(withText("Xác nhận thêm vào tủ")).perform(scrollTo(),click());
@@ -162,8 +163,7 @@ public class AiJourneyTest {
             if(done==null){dumpCamera(device);fail("System Camera result confirmation was not reachable");}
             done.click();
             onView(isRoot()).perform(waitForTag("ai-select:0"));
-            onView(withTagValue(is("ai-quantity:0"))).perform(scrollTo()).check(matches(withText("")));
-            onView(withTagValue(is("ai-select:0"))).perform(scrollTo(),click());
+            onView(withTagValue(is("ai-select:0"))).perform(scrollTo()).check(matches(withText(containsString("chưa rõ lượng"))));
             onView(withText("Xác nhận thêm vào tủ")).perform(scrollTo(),click());
             onView(isRoot()).perform(waitForText("Vui lòng nhập số lượng"));
             onView(withText("Vui lòng nhập số lượng")).perform(scrollTo()).check(matches(isDisplayed()));

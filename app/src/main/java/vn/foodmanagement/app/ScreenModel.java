@@ -21,6 +21,9 @@ public final class ScreenModel extends RequestModel {
     public String sort="expiry";
     public String dishType;
     public String cuisine="VIETNAMESE";
+    public String ingredientGroup="ALL";
+    public String checkoutBody;
+    public final java.util.Map<Long,String> removalKeys=new java.util.HashMap<>();
     public long mutationHandled=-1,detailHandled=-1;
     public final TreeSet<Long> regionIds=new TreeSet<>();
     public String from=LocalDate.now().with(DayOfWeek.MONDAY).toString();

@@ -1,0 +1,135 @@
+package vn.foodmanagement.app;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import com.google.gson.JsonObject;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.time.LocalDate;
+import java.util.List;
+import org.hamcrest.Matcher;
+import org.junit.Assume;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TestName;
+import org.junit.runner.RunWith;
+import retrofit2.Call;
+import retrofit2.Response;
+import static androidx.test.espresso.Espresso.onView;
+import static androidx.test.espresso.action.ViewActions.*;
+import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.ViewMatchers.*;
+import static org.hamcrest.Matchers.*;
+import static org.junit.Assert.*;
+
+@RunWith(AndroidJUnit4.class)
+public class SimpleExperienceTest {
+    @Rule public TestName name=new TestName();
+    private FoodApp app;private ApiService api;private Bundle args;private Instrumentation instrumentation;
+    private JsonObject body(Object...pairs){JsonObject value=new JsonObject();for(int i=0;i<pairs.length;i+=2){Object item=pairs[i+1];if(item instanceof Number)value.addProperty((String)pairs[i],(Number)item);else value.addProperty((String)pairs[i],String.valueOf(item));}return value;}
+    private <T>T ok(Call<T> call)throws Exception{Response<T> response=call.execute();assertTrue(RetrofitClient.message(response),response.isSuccessful());assertNotNull(response.body());return response.body();}
+    @Before public void setup()throws Exception{
+        args=InstrumentationRegistry.getArguments();Assume.assumeTrue("1".equals(args.getString("e2e")));
+        instrumentation=InstrumentationRegistry.getInstrumentation();app=ApplicationProvider.getApplicationContext();
+        Auth auth=ok(app.client().publicApi(false).login(body("identifier",args.getString("namespace")+"-simple-"+name.getMethodName()+"@example.com","password",args.getString("password"))));
+        instrumentation.runOnMainSync(()->app.client().session.login(auth,false));api=app.client().api();
+    }
+    @Test public void compactFridgeHasFortyRowsCategoriesAndOneRemoval()throws Exception{
+        List<Ingredient> all=ok(api.ingredients(null)).values(),catalog=new java.util.ArrayList<>();
+        all.stream().filter(i->"FRUIT".equals(i.displayGroup)).limit(12).forEach(catalog::add);
+        all.stream().filter(i->"VEGETABLE".equals(i.displayGroup)).limit(28).forEach(catalog::add);
+        assertEquals(40,catalog.size());
+        for(Ingredient item:catalog)ok(api.addFridge(body("ingredientId",item.id,"quantity",1)));
+        try(ActivityScenario<FridgeActivity> scenario=ActivityScenario.launch(FridgeActivity.class)){
+            waitAdapterCount(scenario,40);
+            final int[] count={0},height={0};scenario.onActivity(activity->{androidx.recyclerview.widget.RecyclerView list=activity.findViewById(R.id.rvItems);count[0]=list.getAdapter().getItemCount();height[0]=list.getChildAt(0).getHeight();});
+            assertEquals(40,count[0]);assertTrue("Compact rows, not tall information cards",height[0]<=Ui.dp(app,110));
+            onView(withContentDescription("Hỏi Bếp — trợ lý AI")).check(matches(isDisplayed()));screenshot("simple-fridge-40");
+            onView(withText("Trái cây")).perform(click());
+            waitAdapterCount(scenario,12);
+            final String[] firstFruit={null};scenario.onActivity(activity->{View list=activity.findViewById(R.id.rvItems);for(Ingredient item:catalog){if("FRUIT".equals(item.displayGroup)&&find(list,withText(item.name))!=null){firstFruit[0]=item.name;break;}}});assertNotNull("A fruit row is visible",firstFruit[0]);
+            String fruit=firstFruit[0];
+            onView(isRoot()).perform(waitFor(withText(fruit)));onView(withText(fruit)).perform(click());
+            onView(withText("Bỏ khỏi tủ")).perform(click());onView(withText("Đã dùng hết")).perform(click());
+            waitAdapterCount(scenario,11);
+            assertEquals(39,ok(api.fridge(null,null)).values().size());
+            scenario.recreate();waitAdapterCount(scenario,11);screenshot("simple-fridge-fruit");
+        }
+    }
+    @Test public void petOpensChatAndCameraIsTheDefaultAddAction()throws Exception{
+        try(ActivityScenario<FridgeActivity> scenario=ActivityScenario.launch(FridgeActivity.class)){
+            onView(withContentDescription("Hỏi Bếp — trợ lý AI")).perform(click());
+            onView(withHint("Hỏi về món ăn, nguyên liệu, bảo quản…")).check(matches(isDisplayed()));
+            androidx.test.espresso.Espresso.pressBack();
+            onView(withContentDescription("Thêm")).perform(click());
+            onView(withText("Gửi ảnh để phân tích?")).check(matches(isDisplayed()));
+            Instrumentation.ActivityMonitor camera=new Instrumentation.ActivityMonitor(){
+                @Override public Instrumentation.ActivityResult onStartActivity(Intent intent){
+                    if("android.media.action.IMAGE_CAPTURE".equals(intent.getAction()))return new Instrumentation.ActivityResult(Activity.RESULT_CANCELED,null);
+                    return null;
+                }
+            };instrumentation.addMonitor(camera);
+            try{onView(withText("Tiếp tục")).perform(click());instrumentation.waitForIdleSync();assertTrue("Camera intent was launched from add",camera.getHits()>0);}
+            finally{instrumentation.removeMonitor(camera);}
+        }
+        assertTrue(ok(api.fridge(null,null)).values().isEmpty());
+    }
+    @Test public void randomWeekShowsShoppingAfterConfirmation()throws Exception{
+        try(ActivityScenario<RandomPlanActivity> scenario=ActivityScenario.launch(RandomPlanActivity.class)){
+            onView(withText("Gợi ý thực đơn")).perform(scrollTo(),click());
+            onView(isRoot()).perform(waitFor(withText("Thực đơn gợi ý")));
+            assertTrue(ok(api.plans(LocalDate.now().toString(),LocalDate.now().plusDays(6).toString(),1,100)).values().isEmpty());
+            scenario.recreate();onView(withText("Thực đơn gợi ý")).perform(scrollTo()).check(matches(isDisplayed()));screenshot("simple-random-preview");
+            onView(withText("Dùng thực đơn này & xem đồ cần mua")).perform(scrollTo(),click());
+            onView(isRoot()).perform(waitFor(withText("Danh sách mua sắm")));
+            assertTrue(ok(api.plans(LocalDate.now().toString(),LocalDate.now().plusDays(6).toString(),1,100)).values().size()>=14);
+            onView(withText("Đã mua đủ — thêm vào tủ")).check(matches(isDisplayed()));screenshot("simple-week-shopping");
+        }
+    }
+    @Test public void boughtEverythingMovesTheSnapshotOnlyOnce()throws Exception{
+        long ingredient=Long.parseLong(args.getString("ingredientId"));
+        ok(api.addShopping(body("ingredientId",ingredient,"quantity",0.75,"unit","kg")));
+        try(ActivityScenario<ShoppingListActivity> scenario=ActivityScenario.launch(ShoppingListActivity.class)){
+            onView(withText("Đã mua đủ — thêm vào tủ")).perform(click());
+            onView(isRoot()).perform(waitFor(withText("Thêm 1 mục vào tủ?")));
+            assertTrue(ok(api.fridge(null,null)).values().isEmpty());
+            onView(withText("Đã mua đủ")).perform(click());
+            onView(isRoot()).perform(waitFor(withText("Danh sách mua sắm")));
+            boolean moved=false;for(int i=0;i<50&&!moved;i++){moved=ok(api.fridge(null,null)).values().size()==1;if(!moved)SystemClock.sleep(100);}
+            assertTrue(moved);assertEquals(0.75,ok(api.fridge(null,null)).values().get(0).quantity,0);
+            onView(withText("Đã mua đủ — thêm vào tủ")).perform(click());
+            onView(isRoot()).perform(waitFor(withText("Đã đủ đồ")));
+            assertEquals(1,ok(api.fridge(null,null)).values().size());screenshot("simple-bought-all");
+        }
+    }
+    @Test public void vietnameseNameSurvivesRegistrationRecreation()throws Exception{
+        instrumentation.runOnMainSync(()->app.client().session.clear());
+        try(ActivityScenario<RegisterActivity> scenario=ActivityScenario.launch(RegisterActivity.class)){
+            onView(withId(R.id.auth_name)).perform(replaceText("Huỳnh Minh Trí"),closeSoftKeyboard());
+            scenario.recreate();onView(withId(R.id.auth_name)).check(matches(withText("Huỳnh Minh Trí")));
+            scenario.onActivity(activity->{android.widget.EditText field=activity.findViewById(R.id.auth_name);assertEquals(android.text.InputType.TYPE_TEXT_VARIATION_PERSON_NAME,field.getInputType()&android.text.InputType.TYPE_MASK_VARIATION);});
+            screenshot("simple-register-vietnamese");
+        }
+    }
+    private void waitAdapterCount(ActivityScenario<FridgeActivity> scenario,int count){
+        int[] value={-1};for(int i=0;i<60&&value[0]!=count;i++){instrumentation.waitForIdleSync();scenario.onActivity(activity->value[0]=((androidx.recyclerview.widget.RecyclerView)activity.findViewById(R.id.rvItems)).getAdapter().getItemCount());if(value[0]!=count)SystemClock.sleep(100);}assertEquals(count,value[0]);
+    }
+    private static View find(View root,Matcher<View> matcher){if(matcher.matches(root))return root;if(root instanceof ViewGroup)for(int i=0;i<((ViewGroup)root).getChildCount();i++){View found=find(((ViewGroup)root).getChildAt(i),matcher);if(found!=null)return found;}return null;}
+    private static androidx.test.espresso.ViewAction waitFor(Matcher<View> matcher){return new androidx.test.espresso.ViewAction(){
+        public Matcher<View> getConstraints(){return isRoot();}public String getDescription(){return "Wait for simple experience screen";}
+        public void perform(androidx.test.espresso.UiController controller,View root){long end=SystemClock.uptimeMillis()+20000;do{if(find(root,matcher)!=null)return;controller.loopMainThreadForAtLeast(50);}while(SystemClock.uptimeMillis()<end);throw new AssertionError("Screen state not reached: "+matcher);}
+    };}
+    private void screenshot(String name)throws Exception{instrumentation.waitForIdleSync();SystemClock.sleep(350);instrumentation.waitForIdleSync();Bitmap bitmap=instrumentation.getUiAutomation().takeScreenshot();assertNotNull(bitmap);File directory=app.getExternalFilesDir("screenshots");assertNotNull(directory);directory.mkdirs();try(FileOutputStream out=new FileOutputStream(new File(directory,name+".png"))){bitmap.compress(Bitmap.CompressFormat.PNG,100,out); }finally{bitmap.recycle();}}
+}

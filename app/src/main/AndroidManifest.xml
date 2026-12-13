@@ -20,6 +20,7 @@
         <activity android:name=".FavoritesActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ShoppingListActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".PlanweekActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".RandomPlanActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ProfileActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".FamilyManagementActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ExpiryReminderActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />

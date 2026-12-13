@@ -277,7 +277,7 @@ public final class AddIngredientActivity extends SessionActivity {
       if (model.recordId == 0)
         b.addProperty("ingredientId", selected("ingredientId", "nguyên liệu"));
       b.addProperty("quantity", Validation.quantity(text("quantity"), model.recordId > 0));
-      b.addProperty("unit", Validation.required(text("unit"), "đơn vị"));
+      if(!text("unit").trim().isEmpty())b.addProperty("unit",text("unit").trim());
       nullable(b, "expiresAt", Validation.date(text("expiresAt"), true));
     }
     return b;

@@ -21,5 +21,8 @@ public class Ingredient {
     public Double availableQuantity;
     public double reservedQuantity,freeQuantity;
     public String reservationStatus;
+    @SerializedName(value="displayGroup",alternate={"display_group"}) public String displayGroup;
+    @SerializedName(value="selectionTip",alternate={"selection_tip"}) public String selectionTip;
+    public boolean assumedPantry;
     public long ingredientKey() { return ingredientId == null ? id : ingredientId; }
 }

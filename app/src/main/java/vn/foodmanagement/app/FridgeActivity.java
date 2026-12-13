@@ -87,14 +87,9 @@ public final class FridgeActivity extends SessionActivity {
                   });
               return true;
             });
-    toolbar
-        .getMenu()
-        .add("Nhận diện ảnh")
-        .setOnMenuItemClickListener(
-            item -> {
-              IngredientRecognitionActivity.open(activity());
-              return true;
-            });
+    addGroupChips(root);
+    toolbar.getMenu().add("Nhập tay").setOnMenuItemClickListener(item->{FormNavigator.open(this,"fridge",null);return true;});
+    toolbar.getMenu().add("Gạo, gia vị có sẵn").setOnMenuItemClickListener(item->{pantrySettings();return true;});
     if ((!client.session.admin()))
       toolbar
           .getMenu()
@@ -117,10 +112,11 @@ public final class FridgeActivity extends SessionActivity {
       toolbar
           .getMenu()
           .add("Thêm")
-          .setShowAsActionFlags(android.view.MenuItem.SHOW_AS_ACTION_IF_ROOM)
+          .setIcon(R.drawable.ic_camera)
+          .setShowAsActionFlags(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS|android.view.MenuItem.SHOW_AS_ACTION_WITH_TEXT)
           .setOnMenuItemClickListener(
               item -> {
-                FormNavigator.open(FridgeActivity.this, form, null);
+                startActivity(new Intent(this,IngredientRecognitionActivity.class).putExtra("camera",true));
                 return true;
               });
     if (searchable()) {
@@ -346,7 +342,7 @@ public final class FridgeActivity extends SessionActivity {
   }
 
   private String emptyText() {
-    return "Tủ lạnh đang trống hoặc chưa có nguyên liệu khớp bộ lọc. Bấm Thêm để bắt đầu.";
+    return "Chưa có nguyên liệu. Bấm camera để thêm vào tủ.";
   }
 
   private void perform(Call<Envelope> call, String message) {
@@ -383,8 +379,10 @@ public final class FridgeActivity extends SessionActivity {
       {
         Ingredient item = (Ingredient) value;
         {
+          if(item.quantity==null||item.quantity<=0)continue;
+          if(!"ALL".equals(model.ingredientGroup)&&!model.ingredientGroup.equals(groupOf(item)))continue;
           if (item.name != null
-              && !item.name.toLowerCase(Locale.ROOT).contains(model.query.toLowerCase(Locale.ROOT)))
+              && !searchKey(item.name).contains(searchKey(model.query)))
             continue;
           String status =
               "EXPIRED".equals(item.expiryStatus)
@@ -393,45 +391,61 @@ public final class FridgeActivity extends SessionActivity {
                       ? "Sắp hết hạn"
                       : "NO_EXPIRY".equals(item.expiryStatus) ? "Không hạn dùng" : "Còn hạn";
           if (item.quantity != null && item.quantity <= 0) status = "Đã dùng hết";
-          Row row =
-              new Row(
-                      "fridge:" + item.id,
-                      item.name,
-                      amount(item)
-                          + " · "
-                          + (item.categoryName == null ? "Chưa phân nhóm" : item.categoryName)
-                          + "\nHạn dùng: "
-                          + Formats.date(item.expiresAt)
-                          + (item.reservedQuantity > 0
-                              ? "\nĐã dành cho thực đơn: "
-                                  + amount(item.reservedQuantity, item.unit)
-                                  + " · Còn tự do: "
-                                  + amount(item.freeQuantity, item.unit)
-                              : "\n"
-                                  + (item.quantity != null && item.quantity <= 0
-                                      ? "Không còn lượng sẵn có"
-                                      : "EXPIRED".equals(item.expiryStatus)
-                                          ? "Không dùng để tính gợi ý / giữ chỗ"
-                                          : "Sẵn có · Chưa dành cho thực đơn")))
-                  .badge(status + (item.reservedQuantity > 0 ? " · Đã dành" : ""))
-                  .tap(() -> edit("fridge", item));
+          String shortExpiry=item.expiresAt==null?"": " · "+("EXPIRED".equals(item.expiryStatus)?"Hết hạn":"Hạn "+Formats.date(item.expiresAt));
+          Row row=new Row("fridge:"+item.id,item.name,amount(item)+shortExpiry+(item.reservedQuantity>0?" · Đã dành "+amount(item.reservedQuantity,item.unit):"")).compact().tap(()->ingredientActions(item));
           if ("EXPIRED".equals(item.expiryStatus)) row.danger();
           row.warning("EXPIRING_SOON".equals(item.expiryStatus));
-          row.action("Sửa số lượng / hạn dùng", () -> edit("fridge", item))
-              .action("Đã dùng / Bỏ đi", () -> edit("adjust", item));
-          row.action(
-              "Xóa lô",
-              () ->
-                  Ui.confirm(
-                      FridgeActivity.this,
-                      "Xóa lô nguyên liệu?",
-                      "Nếu bạn đã dùng hoặc bỏ đi, hãy chọn ghi nhận để giữ số liệu thống kê.",
-                      () -> perform(api().deleteFridge(item.id), "Đã xóa lô")));
           rows.add(row);
         }
       }
     }
     rows(rows);
+  }
+  private String searchKey(String value){return java.text.Normalizer.normalize(value==null?"":value,java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+","").replace('đ','d').replace('Đ','D').toLowerCase(Locale.ROOT);}
+  private void pantrySettings(){
+    api().pantrySettings().enqueue(new retrofit2.Callback<com.google.gson.JsonObject>(){
+      public void onResponse(Call<com.google.gson.JsonObject> call,retrofit2.Response<com.google.gson.JsonObject> response){
+        if(isFinishing()||isDestroyed())return;
+        if(!response.isSuccessful()||response.body()==null){showError(RetrofitClient.message(response));return;}
+        android.widget.CheckBox enabled=new android.widget.CheckBox(FridgeActivity.this);
+        enabled.setText("Xem gạo, gia vị, tỏi, hành, tiêu, ớt là có sẵn");enabled.setChecked(response.body().get("pantryEnabled").getAsBoolean());
+        enabled.setPadding(Ui.dp(FridgeActivity.this,20),Ui.dp(FridgeActivity.this,12),Ui.dp(FridgeActivity.this,20),Ui.dp(FridgeActivity.this,12));
+        new MaterialAlertDialogBuilder(FridgeActivity.this).setTitle("Đồ bếp luôn có").setMessage("Bếp không bắt nhập lượng hoặc nhắc mua các món cơ bản này. Tắt nếu muốn theo dõi từng lượng thật.").setView(enabled).setNegativeButton("Đóng",null).setPositiveButton("Lưu",(d,w)->{
+          com.google.gson.JsonObject body=new com.google.gson.JsonObject();body.addProperty("pantryEnabled",enabled.isChecked());perform(api().pantrySettings(body),"Đã lưu cách tính đồ bếp");
+        }).show();
+      }
+      public void onFailure(Call<com.google.gson.JsonObject> call,Throwable error){if(!isFinishing()&&!isDestroyed())showError("Chưa kết nối được. Thử lại nhé.");}
+    });
+  }
+  private String groupOf(Ingredient item){
+    if(item.displayGroup!=null&&!"OTHER".equals(item.displayGroup))return item.displayGroup;
+    String category=searchKey(item.categoryName);
+    if(category.contains("trai cay"))return "FRUIT";if(category.equals("rau"))return "VEGETABLE";
+    if(category.contains("hai san"))return "SEAFOOD";if(category.equals("thit"))return "MEAT";
+    if(category.contains("sua")||category.equals("trung"))return "DAIRY";
+    if(category.contains("gia vi")||category.contains("tinh bot")||category.contains("hat"))return "STAPLE";
+    return "OTHER";
+  }
+  private void addGroupChips(LinearLayout root){
+    android.widget.HorizontalScrollView scroll=new android.widget.HorizontalScrollView(this);scroll.setHorizontalScrollBarEnabled(false);
+    com.google.android.material.chip.ChipGroup chips=new com.google.android.material.chip.ChipGroup(this);chips.setSingleLine(true);chips.setSingleSelection(true);chips.setSelectionRequired(true);chips.setPadding(Ui.dp(this,16),0,Ui.dp(this,16),0);
+    String[] labels={"Tất cả","Trái cây","Rau củ","Thịt","Hải sản","Trứng, sữa","Đồ khô, gia vị","Khác"};
+    String[] codes={"ALL","FRUIT","VEGETABLE","MEAT","SEAFOOD","DAIRY","STAPLE","OTHER"};
+    for(int i=0;i<labels.length;i++){final String code=codes[i];com.google.android.material.chip.Chip chip=new com.google.android.material.chip.Chip(this);chip.setText(labels[i]);chip.setCheckable(true);chip.setChecked(code.equals(model.ingredientGroup));chip.setOnCheckedChangeListener((b,checked)->{if(checked){model.ingredientGroup=code;if(adapter!=null)renderItems();}});chips.addView(chip);}
+    scroll.addView(chips);root.addView(scroll);
+  }
+  private void ingredientActions(Ingredient item){
+    String[] actions=item.selectionTip==null?new String[]{"Sửa lượng hoặc hạn dùng","Đã dùng một phần","Bỏ khỏi tủ"}:new String[]{"Sửa lượng hoặc hạn dùng","Đã dùng một phần","Bỏ khỏi tủ","Mẹo chọn khi mua"};
+    new MaterialAlertDialogBuilder(this).setTitle(item.name+" · "+amount(item)).setItems(actions,(d,index)->{
+      if(index==0)edit("fridge",item);
+      else if(index==1)edit("adjust",item);
+      else if(index==3)Ui.info(this,"Mẹo chọn "+item.name,item.selectionTip);
+      else new MaterialAlertDialogBuilder(this).setTitle("Bỏ "+item.name+" khỏi tủ?").setItems(new String[]{"Đã dùng hết","Bỏ đi"},(choice,reason)->{
+        com.google.gson.JsonObject body=new com.google.gson.JsonObject();body.addProperty("quantity",item.quantity);body.addProperty("reason",reason==0?"USED":"OTHER");
+        String key=model.removalKeys.computeIfAbsent(item.id,ignored->java.util.UUID.randomUUID().toString());
+        perform(api().adjust(item.id,key,body),"Đã bỏ khỏi tủ");
+      }).setNegativeButton("Giữ lại",null).show();
+    }).setNegativeButton("Đóng",null).show();
   }
 
   private void share(String text) {

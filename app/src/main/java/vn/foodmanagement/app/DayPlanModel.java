@@ -8,6 +8,7 @@ import vn.foodmanagement.app.RequestModel;
 public final class DayPlanModel extends RequestModel {
     public String day,revision,meal="LUNCH",dishType,query="";
     public String cuisine="VIETNAMESE";
+    public String sort="match";
     public boolean initialized,loaded,dirty;
     public int page=1,pages=1;
     public long catalogHandled=-1,saveHandled=-1;

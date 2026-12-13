@@ -19,7 +19,7 @@
             app:boxBackgroundMode="outline"  android:layout_marginBottom="14dp"
             android:layout_width="match_parent" android:layout_height="wrap_content">
             <com.google.android.material.textfield.TextInputEditText android:id="@+id/auth_name"
-                android:saveEnabled="false" android:inputType="text" android:singleLine="true"
+                android:saveEnabled="false" android:inputType="textPersonName|textCapWords" android:imeOptions="actionNext" android:singleLine="true"
                 android:minHeight="56dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
         </com.google.android.material.textfield.TextInputLayout><com.google.android.material.textfield.TextInputLayout
             android:id="@+id/auth_email_layout" android:hint="Email (có thể bỏ trống nếu dùng SĐT)"
@@ -54,11 +54,11 @@
                 android:layout_width="match_parent" android:layout_height="wrap_content" />
             <ProgressBar android:id="@+id/auth_progress" android:visibility="gone"
                 android:layout_width="wrap_content" android:layout_height="wrap_content" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/auth_submit" android:text="Tạo tài khoản"
+            <com.google.android.material.button.MaterialButton style="@style/Widget.BepNha.SoftButton" android:id="@+id/auth_submit" android:text="Tạo tài khoản"
             android:layout_width="match_parent" android:layout_height="wrap_content" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/auth_back" android:text="Quay lại đăng nhập"
+            <com.google.android.material.button.MaterialButton style="@style/Widget.BepNha.QuietButton" android:id="@+id/auth_back" android:text="Quay lại đăng nhập"
             android:layout_width="match_parent" android:layout_height="wrap_content" />
-            <TextView android:text="Phiên đăng nhập được mã hóa bằng Android Keystore. Ứng dụng không lưu mật khẩu."
+            <TextView android:text="Thông tin đăng nhập được giữ an toàn trên thiết bị."
                 android:textSize="13sp" android:layout_marginTop="16dp"
                 android:layout_width="match_parent" android:layout_height="wrap_content" />
         </LinearLayout>

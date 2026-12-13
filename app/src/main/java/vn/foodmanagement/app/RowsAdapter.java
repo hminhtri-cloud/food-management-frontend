@@ -25,17 +25,21 @@ public final class RowsAdapter extends ListAdapter<Row,RowsAdapter.Holder> {
         });
         setStateRestorationPolicy(RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY);
     }
+    @Override public int getItemViewType(int position){return getItem(position).compact?1:0;}
     @NonNull @Override public Holder onCreateViewHolder(@NonNull ViewGroup parent,int type) {
         Context context=parent.getContext(); MaterialCardView card=new MaterialCardView(context);
         RecyclerView.LayoutParams params=new RecyclerView.LayoutParams(-1,-2); params.setMargins(Ui.dp(context,16),Ui.dp(context,6),Ui.dp(context,16),Ui.dp(context,6)); card.setLayoutParams(params);
-        card.setRadius(Ui.dp(context,20)); card.setCardElevation(0); card.setStrokeWidth(Ui.dp(context,1)); card.setStrokeColor(Ui.color(context,R.color.line)); card.setCardBackgroundColor(Ui.color(context,R.color.card));
-        LinearLayout body=Ui.column(context); body.setPadding(Ui.dp(context,16),Ui.dp(context,16),Ui.dp(context,16),Ui.dp(context,12)); card.addView(body);
+        boolean compact=type==1;
+        if(compact)params.setMargins(Ui.dp(context,16),0,Ui.dp(context,16),0);
+        card.setRadius(compact?0:Ui.dp(context,16)); card.setCardElevation(0); card.setStrokeWidth(compact?0:Ui.dp(context,1)); card.setStrokeColor(Ui.color(context,R.color.line)); card.setCardBackgroundColor(Ui.color(context,compact?R.color.surface:R.color.card));
+        LinearLayout body=Ui.column(context); body.setPadding(Ui.dp(context,compact?4:16),Ui.dp(context,compact?12:16),Ui.dp(context,compact?4:16),Ui.dp(context,12)); card.addView(body);
         ImageView image=new ImageView(context); image.setScaleType(ImageView.ScaleType.CENTER_CROP); image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); body.addView(image,new LinearLayout.LayoutParams(-1,Ui.dp(context,170)));
         TextView badge=Ui.text(context,"",12,true); badge.setPadding(0,Ui.dp(context,8),0,Ui.dp(context,6)); body.addView(badge);
-        TextView title=Ui.text(context,"",19,true); body.addView(title);
-        TextView subtitle=Ui.text(context,"",14,false); subtitle.setTextColor(Ui.color(context,R.color.muted)); subtitle.setPadding(0,Ui.dp(context,8),0,Ui.dp(context,8)); body.addView(subtitle);
+        TextView title=Ui.text(context,"",compact?16:19,true); body.addView(title);
+        TextView subtitle=Ui.text(context,"",compact?13:14,false); subtitle.setTextColor(Ui.color(context,R.color.muted)); subtitle.setPadding(0,Ui.dp(context,compact?3:8),0,Ui.dp(context,compact?3:8)); body.addView(subtitle);
         com.google.android.material.progressindicator.LinearProgressIndicator metric=new com.google.android.material.progressindicator.LinearProgressIndicator(context);metric.setMax(100);metric.setTrackThickness(Ui.dp(context,7));metric.setTrackColor(Ui.color(context,R.color.soft_green));metric.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);body.addView(metric,Ui.match());
         LinearLayout actions=Ui.column(context); body.addView(actions);
+        if(compact){View divider=new View(context);divider.setBackgroundColor(Ui.color(context,R.color.line));body.addView(divider,new LinearLayout.LayoutParams(-1,Ui.dp(context,1)));}
         return new Holder(card,image,title,subtitle,badge,actions,metric);
     }
     @Override public void onBindViewHolder(@NonNull Holder holder,int position) {
