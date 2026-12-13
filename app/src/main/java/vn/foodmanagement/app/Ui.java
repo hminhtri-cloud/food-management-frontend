@@ -218,6 +218,8 @@ public final class Ui {
       String value,
       boolean nullable,
       AppCompatActivity activity) {
+    if(nullable&&label.toLowerCase(java.util.Locale.ROOT).contains("hạn"))
+      return expiry(body,field,value);
     field.value(value);
     field.edit.setKeyListener(null);
     field.edit.setOnClickListener(
@@ -245,6 +247,34 @@ public final class Ui {
       space(body, 8);
     }
     return field;
+  }
+
+  public static Field expiry(LinearLayout body,Field field,String value){
+    field.value(value);field.layout.setVisibility(View.GONE);
+    Context context=body.getContext();
+    LinearLayout row=row(context);body.addView(row,match());
+    MaterialButton label=outline(context,"",()->{});
+    Runnable render=()->{
+      String text="Chưa đặt hạn dùng";
+      try{long days=java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(),LocalDate.parse(field.value()));text=days==0?"Hết hạn hôm nay":days>0?"Còn "+days+" ngày":"Đã quá hạn "+(-days)+" ngày";}catch(Exception ignored){}
+      label.setText(text);label.setContentDescription("Hạn dùng: "+text);
+    };
+    Consumer<Integer> change=step->{
+      LocalDate next=LocalDate.now();
+      try{next=LocalDate.parse(field.value());}catch(Exception ignored){}
+      next=next.plusDays(step);if(next.isBefore(LocalDate.now()))next=LocalDate.now();
+      field.value(next.toString());render.run();
+    };
+    MaterialButton minus=outline(context,"−",()->change.accept(-1));minus.setContentDescription("Giảm hạn dùng một ngày");
+    MaterialButton plus=outline(context,"+",()->change.accept(1));plus.setContentDescription("Tăng hạn dùng một ngày");
+    row.addView(minus,new LinearLayout.LayoutParams(dp(context,56),dp(context,52)));
+    row.addView(label,new LinearLayout.LayoutParams(0,dp(context,52),1));
+    row.addView(plus,new LinearLayout.LayoutParams(dp(context,56),dp(context,52)));
+    label.setOnClickListener(v->new MaterialAlertDialogBuilder(context).setTitle("Dùng trong bao lâu?")
+      .setItems(new String[]{"Không đặt hạn","Hôm nay","1 ngày","2 ngày","3 ngày","7 ngày"},(dialog,index)->{
+        field.value(index==0?"":LocalDate.now().plusDays(new int[]{0,0,1,2,3,7}[index]).toString());render.run();
+      }).show());
+    render.run();return field;
   }
 
   public static void choose(

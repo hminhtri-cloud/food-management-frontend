@@ -46,7 +46,7 @@ public class AiJourneyTest {
     private ApiService api;
     private Instrumentation instrumentation;
     private Bundle args;
-    private static final String REPLY="AI: Gợi ý kiểm thử: hãy kiểm tra dị ứng. Tôi chỉ tư vấn, chưa thay đổi tủ lạnh.";
+    private static final String REPLY="Bếp\nGợi ý kiểm thử: hãy kiểm tra dị ứng. Tôi chỉ tư vấn, chưa thay đổi tủ lạnh.";
     private JsonObject body(String... pairs){
         JsonObject result=new JsonObject();
         for(int i=0;i<pairs.length;i+=2)result.addProperty(pairs[i],pairs[i+1]);
@@ -78,18 +78,18 @@ public class AiJourneyTest {
     @Test public void chatConsentRotationAndClearDoNotWriteStock()throws Exception{
         try(ActivityScenario<AiChatActivity> scenario=ActivityScenario.launch(AiChatActivity.class)){
             onView(withHint("Hỏi về món ăn, nguyên liệu, bảo quản…")).perform(replaceText("Gợi ý bữa tối"),closeSoftKeyboard());
-            onView(withText("Gửi")).perform(scrollTo(),click());
+            onView(withText("Gửi")).perform(click());
             onView(withText("Gửi nội dung tới Gemini?")).check(matches(isDisplayed()));
             onView(withText("Hủy")).perform(click());
             scenario.onActivity(activity->assertTrue(new ViewModelProvider(activity).get(AiChatModel.class).history.isEmpty()));
-            onView(withText("Gửi")).perform(scrollTo(),click());onView(withText("Đồng ý")).perform(click());
+            onView(withText("Gửi")).perform(click());onView(withText("Đồng ý")).perform(click());
             scenario.recreate();
             onView(isRoot()).perform(waitForText(REPLY));
             onView(withText(REPLY)).perform(scrollTo()).check(matches(isDisplayed()));
             scenario.recreate();
             scenario.onActivity(activity->assertEquals(2,new ViewModelProvider(activity).get(AiChatModel.class).history.size()));
             screenshot("ai-chat");
-            onView(withText("Xóa hội thoại")).perform(scrollTo(),click());
+            onView(withContentDescription("More options")).perform(click());onView(withText("Xóa hội thoại")).perform(click());onView(withText("Xác nhận")).perform(click());
             scenario.recreate();
             scenario.onActivity(activity->assertTrue(new ViewModelProvider(activity).get(AiChatModel.class).history.isEmpty()));
         }
@@ -120,7 +120,7 @@ public class AiJourneyTest {
             onView(withTagValue(is("ai-edit:0"))).perform(scrollTo(),click());
             onView(withTagValue(is("ai-quantity:0"))).perform(replaceText("0.75"),closeSoftKeyboard());
             onView(withTagValue(is("ai-unit:0"))).perform(scrollTo(),replaceText("kg"),closeSoftKeyboard());
-            onView(withTagValue(is("ai-expiry:0"))).perform(scrollTo(),replaceText("2099-01-01"),closeSoftKeyboard());
+            onView(withContentDescription("Tăng hạn dùng một ngày")).perform(scrollTo(),click());
             onView(withText("Xong")).perform(click());
             scenario.recreate();
             onView(withTagValue(is("ai-select:0"))).perform(scrollTo()).check(matches(withText(containsString("0.75 kg"))));
@@ -174,11 +174,11 @@ public class AiJourneyTest {
     @Test public void providerErrorKeepsDraftAndCanBeRetriedWithoutStockChanges()throws Exception{
         try(ActivityScenario<AiChatActivity> scenario=ActivityScenario.launch(AiChatActivity.class)){
             onView(withHint("Hỏi về món ăn, nguyên liệu, bảo quản…")).perform(replaceText("E2E_PROVIDER_ERROR"),closeSoftKeyboard());
-            onView(withText("Gửi")).perform(scrollTo(),click());onView(withText("Đồng ý")).perform(click());
+            onView(withText("Gửi")).perform(click());onView(withText("Đồng ý")).perform(click());
             onView(isRoot()).perform(waitForText("Dịch vụ AI không sẵn sàng"));
-            onView(withHint("Hỏi về món ăn, nguyên liệu, bảo quản…")).perform(scrollTo()).check(matches(withText("E2E_PROVIDER_ERROR")));
+            onView(withHint("Hỏi về món ăn, nguyên liệu, bảo quản…")).check(matches(withText("E2E_PROVIDER_ERROR")));
             onView(withHint("Hỏi về món ăn, nguyên liệu, bảo quản…")).perform(replaceText("Thử lại câu hỏi"),closeSoftKeyboard());
-            onView(withText("Gửi")).perform(scrollTo(),click());
+            onView(withText("Gửi")).perform(click());
             onView(isRoot()).perform(waitForText(REPLY));
         }
         assertTrue(ok(api.fridge(null,null)).values().isEmpty());

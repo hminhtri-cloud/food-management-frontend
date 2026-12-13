@@ -35,15 +35,21 @@ public final class RowsAdapter extends ListAdapter<Row,RowsAdapter.Holder> {
         LinearLayout body=Ui.column(context); body.setPadding(Ui.dp(context,compact?4:16),Ui.dp(context,compact?12:16),Ui.dp(context,compact?4:16),Ui.dp(context,12)); card.addView(body);
         ImageView image=new ImageView(context); image.setScaleType(ImageView.ScaleType.CENTER_CROP); image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); body.addView(image,new LinearLayout.LayoutParams(-1,Ui.dp(context,170)));
         TextView badge=Ui.text(context,"",12,true); badge.setPadding(0,Ui.dp(context,8),0,Ui.dp(context,6)); body.addView(badge);
-        TextView title=Ui.text(context,"",compact?16:19,true); body.addView(title);
+         LinearLayout titleRow=Ui.row(context);body.addView(titleRow);
+         com.google.android.material.checkbox.MaterialCheckBox checkbox=new com.google.android.material.checkbox.MaterialCheckBox(context);titleRow.addView(checkbox);
+         TextView title=Ui.text(context,"",compact?16:19,true); titleRow.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         TextView subtitle=Ui.text(context,"",compact?13:14,false); subtitle.setTextColor(Ui.color(context,R.color.muted)); subtitle.setPadding(0,Ui.dp(context,compact?3:8),0,Ui.dp(context,compact?3:8)); body.addView(subtitle);
         com.google.android.material.progressindicator.LinearProgressIndicator metric=new com.google.android.material.progressindicator.LinearProgressIndicator(context);metric.setMax(100);metric.setTrackThickness(Ui.dp(context,7));metric.setTrackColor(Ui.color(context,R.color.soft_green));metric.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);body.addView(metric,Ui.match());
         LinearLayout actions=Ui.column(context); body.addView(actions);
         if(compact){View divider=new View(context);divider.setBackgroundColor(Ui.color(context,R.color.line));body.addView(divider,new LinearLayout.LayoutParams(-1,Ui.dp(context,1)));}
-        return new Holder(card,image,title,subtitle,badge,actions,metric);
+         return new Holder(card,image,title,subtitle,badge,actions,metric,checkbox);
     }
     @Override public void onBindViewHolder(@NonNull Holder holder,int position) {
-        Row row=getItem(position); holder.title.setText(row.title); holder.subtitle.setText(row.subtitle);
+         Row row=getItem(position); holder.title.setText(row.title); holder.subtitle.setText(row.subtitle);
+         holder.checkbox.setOnCheckedChangeListener(null);holder.checkbox.setVisibility(row.checked==null?View.GONE:View.VISIBLE);
+         holder.checkbox.setChecked(Boolean.TRUE.equals(row.checked));holder.checkbox.setEnabled(!busy);
+         holder.checkbox.setContentDescription("Đã lấy "+row.title);holder.checkbox.setTag("shopping-check:"+row.key);
+         holder.checkbox.setOnCheckedChangeListener((button,checked)->{int p=holder.getBindingAdapterPosition();if(!busy&&p!=RecyclerView.NO_POSITION&&getItem(p).toggle!=null)getItem(p).toggle.run();});
         holder.subtitle.setVisibility(row.subtitle==null||row.subtitle.isEmpty()?View.GONE:View.VISIBLE);
         holder.badge.setText(row.badge); holder.badge.setVisibility(row.badge==null?View.GONE:View.VISIBLE);
         holder.badge.setTextColor(Ui.color(holder.itemView.getContext(),row.danger?R.color.danger:row.warning?R.color.amber:R.color.green));
@@ -65,6 +71,7 @@ public final class RowsAdapter extends ListAdapter<Row,RowsAdapter.Holder> {
     }
     public static class Holder extends RecyclerView.ViewHolder {
         final ImageView image; final TextView title,subtitle,badge; final LinearLayout actions;final com.google.android.material.progressindicator.LinearProgressIndicator metric;
-        Holder(View root,ImageView image,TextView title,TextView subtitle,TextView badge,LinearLayout actions,com.google.android.material.progressindicator.LinearProgressIndicator metric) { super(root);this.image=image;this.title=title;this.subtitle=subtitle;this.badge=badge;this.actions=actions;this.metric=metric; }
+         final com.google.android.material.checkbox.MaterialCheckBox checkbox;
+         Holder(View root,ImageView image,TextView title,TextView subtitle,TextView badge,LinearLayout actions,com.google.android.material.progressindicator.LinearProgressIndicator metric,com.google.android.material.checkbox.MaterialCheckBox checkbox) { super(root);this.image=image;this.title=title;this.subtitle=subtitle;this.badge=badge;this.actions=actions;this.metric=metric;this.checkbox=checkbox; }
     }
 }

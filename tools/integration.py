@@ -35,7 +35,7 @@ try:
     target = os.environ.get("ANDROID_TEST_CLASS")
     if target:
         instrument += ["-e", "class", target]
-    expected = int(os.environ.get("ANDROID_TEST_COUNT", "1" if target else "26"))
+    expected = int(os.environ.get("ANDROID_TEST_COUNT", "1" if target else "30"))
     for key, value in {"e2e": "1", "namespace": data["namespace"], "identifier": data["identifier"], "adminIdentifier": data["adminIdentifier"], "password": data["password"], "ingredientId": str(data["ingredientId"]), "ingredientName": data["ingredientName"], "recipeId": str(data["recipeId"])}.items():
         instrument += ["-e", key, value]
     instrument += ["-e", "plannerRecipeNames", json.dumps(data["plannerRecipeNames"])]

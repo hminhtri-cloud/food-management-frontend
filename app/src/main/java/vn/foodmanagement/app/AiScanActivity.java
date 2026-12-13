@@ -203,7 +203,7 @@ public abstract class AiScanActivity extends SessionActivity {
         Ui.Field unit=Ui.field(body,"Đơn vị (để trống dùng "+draft.effectiveUnit()+")",InputType.TYPE_CLASS_TEXT).value(draft.unit);
         unit.edit.setTag("ai-unit:"+index);bind(unit,value->draft.unit=value);
         Ui.Field expiry=Ui.field(body,"Hạn dùng (không bắt buộc)",InputType.TYPE_CLASS_TEXT).value(draft.expiry);
-        expiry.edit.setTag("ai-expiry:"+index);expiry.edit.setHint("YYYY-MM-DD");bind(expiry,value->draft.expiry=value);
+        expiry.edit.setTag("ai-expiry:"+index);bind(expiry,value->draft.expiry=value);Ui.expiry(body,expiry,draft.expiry);
         if(draft.item.selectionTip!=null)body.addView(Ui.outline(this,"Mẹo chọn khi mua",()->Ui.info(this,"Mẹo chọn",draft.item.selectionTip)),Ui.match());
         android.widget.ScrollView scroll=new android.widget.ScrollView(this);scroll.addView(body);
         new MaterialAlertDialogBuilder(this).setTitle("Sửa nguyên liệu").setView(scroll).setPositiveButton("Xong",(d,w)->renderDrafts()).setNegativeButton("Đóng",(d,w)->renderDrafts()).setOnCancelListener(d->renderDrafts()).show();
