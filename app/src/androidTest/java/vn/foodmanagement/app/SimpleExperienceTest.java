@@ -132,6 +132,15 @@ public class SimpleExperienceTest {
         for(int i=0;i<2;i++)try(ActivityScenario<AiChatActivity> scenario=ActivityScenario.launch(AiChatActivity.class)){
             onView(withTagValue(is("chat-bubble:user"))).check(matches(withText("Anh\nNấu canh gì tối nay?")));
             onView(withTagValue(is("chat-bubble:assistant"))).check(matches(withText("Bếp\nAnh thử canh bí nhé.")));
+            scenario.onActivity(activity->{
+                android.view.View userBubble=activity.getWindow().getDecorView().findViewWithTag("chat-bubble:user");
+                android.view.View aiBubble=activity.getWindow().getDecorView().findViewWithTag("chat-bubble:assistant");
+                android.graphics.Rect userBounds=new android.graphics.Rect(),aiBounds=new android.graphics.Rect();
+                assertTrue(userBubble.getGlobalVisibleRect(userBounds));
+                assertTrue(aiBubble.getGlobalVisibleRect(aiBounds));
+                assertTrue("User bubble must be to the right of AI bubble",userBounds.left>aiBounds.left&&userBounds.right>aiBounds.right);
+                assertTrue("Reply must appear below the user message",aiBounds.top>=userBounds.bottom);
+            });
             screenshot("chat-persistent-bubbles");
         }
         store.clear();assertTrue(store.load().isEmpty());

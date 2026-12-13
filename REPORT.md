@@ -1,5 +1,17 @@
 # Android completion — 11/12/2026
 
+## Bằng chứng chat hai phía — 14/12/2026
+
+- Source `AiChatActivity.java:97–104`: user căn END, AI căn START, có nhãn
+  Anh/Bếp; nền user soft_green, nền AI card; bo góc, rộng tối đa 80% màn hình.
+- Chạy lại riêng `chatHistorySurvivesCloseAndIsAccountScoped`: **OK (1 test)**.
+  Ngoài kiểm tra nội dung/lưu mã hóa/tách tài khoản/mở lại hai lần, test xác nhận
+  tọa độ thật: bong bóng user nằm bên phải AI và phản hồi nằm dưới câu hỏi.
+- [Ảnh mới chụp từ emulator](docs/evidence/chat-two-sided-20261214.png) có cả hai
+  tin nhắn; [log kiểm thử](docs/evidence/chat-two-sided-20261214-test.txt).
+  Nội dung được nạp vào lịch sử bằng fixture kiểm thử, không phải lời đáp Gemini
+  live. Không sửa giao diện hay gọi nhà cung cấp AI trong bước xác minh này.
+
 ## Backend chuyển sang Azure — 14/12/2026
 
 - Backend 1.3.0 đã dựng mới trên Azure theo yêu cầu bỏ dữ liệu AWS cũ.
