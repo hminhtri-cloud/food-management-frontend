@@ -64,7 +64,7 @@ public final class MainActivity extends SessionActivity {
     quick.addView(Ui.outline(this,"Đi chợ",()->ScreenNavigation.open(this,"shopping")),new LinearLayout.LayoutParams(0,-2,1));root.addView(quick);
     MaterialToolbar toolbar = findViewById(R.id.toolbar);
     toolbar.setTitle(extraTitle());
-    toolbar.setNavigationIcon(R.drawable.ic_back);
+    toolbar.setNavigationIcon(null);
     toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
     toolbar
         .getMenu()

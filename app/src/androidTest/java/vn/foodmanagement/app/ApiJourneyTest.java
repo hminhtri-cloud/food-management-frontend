@@ -192,11 +192,11 @@ public class ApiJourneyTest {
         try(ActivityScenario<DayPlanActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,DayPlanActivity.class).putExtra("day",day).putExtra("meal","LUNCH"))){
             onView(withHint("Tìm món để chọn nhiều món")).perform(replaceText("kiểm thử "+args.getString("namespace").substring(args.getString("namespace").length()-8)),closeSoftKeyboard());
             for(int index=0;index<4;index++)chooseDish(names[index],"Bữa trưa");
-            onView(withTagValue(is("SOUP"))).perform(scrollTo(),click());onView(isRoot()).perform(waitFor(withContentDescription("Chọn "+names[2]+" cho Bữa trưa")));onView(withContentDescription("Chọn "+names[2]+" cho Bữa trưa")).check(matches(isChecked()));
-            onView(withTagValue(is("all"))).perform(scrollTo(),click());
-            onView(withTagValue(is("meal:DINNER"))).perform(click());
+            onView(withText("Lọc món")).perform(click());plannerTop();onView(withTagValue(is("SOUP"))).perform(scrollTo(),click());onView(isRoot()).perform(reveal(withContentDescription("Chọn "+names[2]+" cho Bữa trưa")));onView(withContentDescription("Chọn "+names[2]+" cho Bữa trưa")).check(matches(isChecked()));
+            plannerTop();onView(withTagValue(is("all"))).perform(scrollTo(),click());
+            plannerTop();onView(withTagValue(is("meal:DINNER"))).perform(click());
             for(int index=0;index<3;index++)chooseDish(names[index],"Bữa tối");
-            scenario.recreate();onView(isRoot()).perform(waitFor(withText("Lưu cả ngày · 7 món")));onView(withText("Xem cả ngày")).perform(click());onView(isRoot()).perform(waitFor(withText("Xem trước cả ngày")));screenshot("day-plan-preview");onView(withText("Đóng")).perform(click());screenshot("day-plan-composer");
+            scenario.recreate();onView(isRoot()).perform(waitFor(withText("Lưu cả ngày · 7 món")));onView(withContentDescription("More options")).perform(click());onView(withText("Xem cả ngày")).perform(click());onView(isRoot()).perform(waitFor(withText("Xem trước cả ngày")));screenshot("day-plan-preview");onView(withText("Đóng")).perform(click());screenshot("day-plan-composer");
             onView(withTagValue(is("save-day"))).perform(click());
             boolean saved=false;for(int attempt=0;attempt<30&&!saved;attempt++){saved=ok(api.dayPlan(day)).plans.size()==7;if(!saved)android.os.SystemClock.sleep(100);}assertTrue("All meals saved in one request",saved);
         }
@@ -209,9 +209,9 @@ public class ApiJourneyTest {
         String day=LocalDate.now().plusDays(15).toString(),name=ok(api.recipe(recipeId,1)).recipe.name;
         try(ActivityScenario<DayPlanActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,DayPlanActivity.class).putExtra("day",day).putExtra("meal","LUNCH"))){
             onView(withHint("Tìm món để chọn nhiều món")).perform(replaceText(name),closeSoftKeyboard());onView(isRoot()).perform(waitFor(withText(containsString("Khớp 100%"))));chooseDish(name,"Bữa trưa");
-            onView(withTagValue(is("meal:DINNER"))).perform(click());onView(isRoot()).perform(waitFor(withText(containsString("Khớp 0%"))));screenshot("reservation-ranked");
-            onView(withTagValue(is("meal:LUNCH"))).perform(click());onView(isRoot()).perform(waitFor(withContentDescription("Chọn "+name+" cho Bữa trưa")));chooseDish(name,"Bữa trưa");
-            onView(withTagValue(is("meal:DINNER"))).perform(click());onView(isRoot()).perform(waitFor(withText(containsString("Khớp 100%"))));chooseDish(name,"Bữa tối");onView(withTagValue(is("save-day"))).perform(click());
+            plannerTop();onView(withTagValue(is("meal:DINNER"))).perform(click());onView(isRoot()).perform(reveal(withText(containsString("Khớp 0%"))));screenshot("reservation-ranked");
+            plannerTop();onView(withTagValue(is("meal:LUNCH"))).perform(click());chooseDish(name,"Bữa trưa");
+            plannerTop();onView(withTagValue(is("meal:DINNER"))).perform(click());onView(isRoot()).perform(reveal(withText(containsString("Khớp 100%"))));chooseDish(name,"Bữa tối");onView(withTagValue(is("save-day"))).perform(click());
             boolean saved=false;for(int i=0;i<40&&!saved;i++){saved=ok(api.dayPlan(day)).plans.size()==1;if(!saved)android.os.SystemClock.sleep(100);}assertTrue(saved);
         }
         Plan plan=ok(api.dayPlan(day)).plans.get(0);Ingredient held=ok(api.fridge(null,null)).values().stream().filter(item->item.id==batch.id).findFirst().get();assertEquals(500,held.reservedQuantity,0);assertEquals(0,held.freeQuantity,0);
@@ -226,8 +226,8 @@ public class ApiJourneyTest {
         ApiService api=login(false);String day=LocalDate.now().plusDays(20).toString(),vietnamese=ok(api.recipe(recipeId,1)).recipe.name,international=args.getString("internationalRecipeName"),suffix=args.getString("namespace").substring(args.getString("namespace").length()-8);
         try(ActivityScenario<DayPlanActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,DayPlanActivity.class).putExtra("day",day).putExtra("meal","LUNCH"))){
             onView(withHint("Tìm món để chọn nhiều món")).perform(replaceText("kiểm thử "+suffix),closeSoftKeyboard());chooseDish(vietnamese,"Bữa trưa");
-            onView(withTagValue(is("cuisine:INTERNATIONAL"))).perform(click());chooseDish(international,"Bữa trưa");screenshot("cuisine-international");
-            onView(withTagValue(is("cuisine:VIETNAMESE"))).perform(click());onView(isRoot()).perform(reveal(withContentDescription("Chọn "+vietnamese+" cho Bữa trưa")));onView(withContentDescription("Chọn "+vietnamese+" cho Bữa trưa")).check(matches(isChecked()));screenshot("cuisine-vietnamese");
+            onView(withText("Lọc món")).perform(click());plannerTop();onView(withTagValue(is("cuisine:INTERNATIONAL"))).perform(click());chooseDish(international,"Bữa trưa");screenshot("cuisine-international");
+            plannerTop();onView(withTagValue(is("cuisine:VIETNAMESE"))).perform(click());onView(isRoot()).perform(reveal(withContentDescription("Chọn "+vietnamese+" cho Bữa trưa")));onView(withContentDescription("Chọn "+vietnamese+" cho Bữa trưa")).check(matches(isChecked()));screenshot("cuisine-vietnamese");
             onView(withTagValue(is("save-day"))).perform(click());boolean saved=false;for(int i=0;i<40&&!saved;i++){saved=ok(api.dayPlan(day)).plans.size()==2;if(!saved)android.os.SystemClock.sleep(100);}assertTrue(saved);
         }
         DayPlan saved=ok(api.dayPlan(day));assertTrue(saved.plans.stream().anyMatch(p->p.recipeId==recipeId));assertTrue(saved.plans.stream().anyMatch(p->p.recipeId==Long.parseLong(args.getString("internationalRecipe"))));JsonObject clear=body("date",day,"revision",saved.revision);clear.add("plans",new JsonArray());ok(api.saveDayPlan(clear));
@@ -239,7 +239,8 @@ public class ApiJourneyTest {
             onView(withText("Ghi nhận đã nấu")).perform(scrollTo(),click());onView(isRoot()).perform(waitFor(withText("Tự xác nhận lô và lượng thực tế đã dùng")));onView(withText("Tự xác nhận lô và lượng thực tế đã dùng")).check(matches(isChecked()));
         }
     }
-    private void chooseDish(String name,String meal){onView(isRoot()).perform(new ViewAction(){public Matcher<View> getConstraints(){return isRoot();}public String getDescription(){return"Return catalog to its first item";}public void perform(UiController controller,View root){androidx.recyclerview.widget.RecyclerView list=recycler(root);if(list!=null)list.scrollToPosition(0);controller.loopMainThreadForAtLeast(150);}});onView(isRoot()).perform(reveal(withContentDescription("Chọn "+name+" cho "+meal)));onView(withContentDescription("Chọn "+name+" cho "+meal)).perform(click());}
+    private void plannerTop(){onView(isRoot()).perform(new ViewAction(){public Matcher<View> getConstraints(){return isRoot();}public String getDescription(){return"Scroll to planner controls";}public void perform(UiController controller,View root){androidx.recyclerview.widget.RecyclerView list=recycler(root);if(list!=null)list.scrollToPosition(0);controller.loopMainThreadForAtLeast(200);}});}
+    private void chooseDish(String name,String meal){plannerTop();onView(isRoot()).perform(reveal(withContentDescription("Chọn "+name+" cho "+meal)));onView(withContentDescription("Chọn "+name+" cho "+meal)).perform(click());}
     private static ViewAction reveal(Matcher<View> matcher){return new ViewAction(){public Matcher<View> getConstraints(){return isRoot();}public String getDescription(){return"Scroll feature list to visible action";}public void perform(UiController controller,View root){long until=System.currentTimeMillis()+15000;do{if(find(root,matcher))return;androidx.recyclerview.widget.RecyclerView list=recycler(root);if(list!=null)list.scrollBy(0,240);controller.loopMainThreadForAtLeast(150);}while(System.currentTimeMillis()<until);throw new AssertionError("Could not reach "+matcher);}};}
     private static androidx.recyclerview.widget.RecyclerView recycler(View view){if(!view.isShown())return null;if(view instanceof androidx.recyclerview.widget.RecyclerView)return(androidx.recyclerview.widget.RecyclerView)view;if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int i=0;i<group.getChildCount();i++){androidx.recyclerview.widget.RecyclerView result=recycler(group.getChildAt(i));if(result!=null)return result;}}return null;}
     private static ViewAction waitFor(Matcher<View> matcher){return new ViewAction(){public Matcher<View> getConstraints(){return isRoot();}public String getDescription(){return"Wait for backend-driven UI";}public void perform(UiController controller,View root){long until=System.currentTimeMillis()+15000;do{if(find(root,matcher))return;controller.loopMainThreadForAtLeast(50);}while(System.currentTimeMillis()<until);throw new AssertionError("Timed out waiting for "+matcher);}};}

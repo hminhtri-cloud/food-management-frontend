@@ -93,7 +93,8 @@ public class SimpleExperienceTest {
             assertTrue(ok(api.plans(LocalDate.now().toString(),LocalDate.now().plusDays(6).toString(),1,100)).values().isEmpty());
             scenario.recreate();onView(withText("Thực đơn gợi ý")).perform(scrollTo()).check(matches(isDisplayed()));screenshot("simple-random-preview");
             onView(withText("Dùng thực đơn này & xem đồ cần mua")).perform(scrollTo(),click());
-            onView(isRoot()).perform(waitFor(withText("Danh sách mua sắm")));
+            assertTrue("Shopping opens after successful confirmation",androidx.test.uiautomator.UiDevice.getInstance(instrumentation).wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.text("Danh sách mua sắm")),20000));
+            onView(withText("Danh sách mua sắm")).check(matches(isDisplayed()));
             assertTrue(ok(api.plans(LocalDate.now().toString(),LocalDate.now().plusDays(6).toString(),1,100)).values().size()>=14);
             onView(withText("Đã mua đủ — thêm vào tủ")).check(matches(isDisplayed()));screenshot("simple-week-shopping");
         }
@@ -122,6 +123,60 @@ public class SimpleExperienceTest {
             scenario.onActivity(activity->{android.widget.EditText field=activity.findViewById(R.id.auth_name);assertEquals(android.text.InputType.TYPE_TEXT_VARIATION_PERSON_NAME,field.getInputType()&android.text.InputType.TYPE_MASK_VARIATION);});
             screenshot("simple-register-vietnamese");
         }
+    }
+    @Test public void chatHistorySurvivesCloseAndIsAccountScoped()throws Exception{
+        long user=app.client().session.userId();ChatHistoryStore store=new ChatHistoryStore(app,user);
+        store.save(java.util.Arrays.asList(new AiChatModel.Message("user","Nấu canh gì tối nay?"),new AiChatModel.Message("assistant","Anh thử canh bí nhé.")));
+        assertFalse(app.getSharedPreferences("chat_history_v1",0).getAll().toString().contains("Nấu canh gì"));
+        assertTrue(new ChatHistoryStore(app,user+100000).load().isEmpty());
+        for(int i=0;i<2;i++)try(ActivityScenario<AiChatActivity> scenario=ActivityScenario.launch(AiChatActivity.class)){
+            onView(withTagValue(is("chat-bubble:user"))).check(matches(withText("Anh\nNấu canh gì tối nay?")));
+            onView(withTagValue(is("chat-bubble:assistant"))).check(matches(withText("Bếp\nAnh thử canh bí nhé.")));
+            screenshot("chat-persistent-bubbles");
+        }
+        store.clear();assertTrue(store.load().isEmpty());
+    }
+    @Test public void shoppingCheckboxPersistsWithoutMovingStock()throws Exception{
+        long ingredient=Long.parseLong(args.getString("ingredientId"));
+        ok(api.addShopping(body("ingredientId",ingredient,"quantity",0.5,"unit","kg")));
+        try(ActivityScenario<ShoppingListActivity> scenario=ActivityScenario.launch(ShoppingListActivity.class)){
+            onView(isRoot()).perform(waitFor(withContentDescription("Đã lấy "+args.getString("ingredientName"))));
+            onView(withContentDescription("Đã lấy "+args.getString("ingredientName"))).perform(click());
+            onView(isRoot()).perform(waitFor(withText("0.5 kg · Đã mua")));
+            scenario.recreate();onView(isRoot()).perform(waitFor(withText("0.5 kg · Đã mua")));
+            onView(withContentDescription("Đã lấy "+args.getString("ingredientName"))).check(matches(isChecked()));
+            screenshot("shopping-checkbox");
+        }
+        assertTrue(ok(api.fridge(null,null)).values().isEmpty());
+    }
+    @Test public void homeHasNoBackAndPlannerHeaderScrolls()throws Exception{
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
+            scenario.onActivity(activity->assertNull(((com.google.android.material.appbar.MaterialToolbar)activity.findViewById(R.id.toolbar)).getNavigationIcon()));
+        }
+        try(ActivityScenario<DayPlanActivity> scenario=ActivityScenario.launch(DayPlanActivity.class)){
+            onView(isRoot()).perform(waitFor(withTagValue(is("save-day"))));
+            SystemClock.sleep(700);
+            scenario.onActivity(activity->{androidx.recyclerview.widget.RecyclerView list=(androidx.recyclerview.widget.RecyclerView)find(activity.findViewById(android.R.id.content),new org.hamcrest.TypeSafeMatcher<View>(){
+                protected boolean matchesSafely(View view){return view instanceof androidx.recyclerview.widget.RecyclerView;}public void describeTo(org.hamcrest.Description d){d.appendText("planner list");}
+            });assertNotNull(list);list.scrollBy(0,Ui.dp(app,900));});
+            instrumentation.waitForIdleSync();screenshot("planner-filters-scrolled-away");
+            onView(withHint("Tìm món để chọn nhiều món")).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist());
+        }
+    }
+    @Test public void expiryStepperUsesDaysAndSavesDate()throws Exception{
+        try(ActivityScenario<AddIngredientActivity> scenario=ActivityScenario.launch(AddIngredientActivity.class)){
+            onView(isRoot()).perform(waitFor(withText("Chọn nguyên liệu từ danh mục")));
+            onView(withText("Chọn nguyên liệu từ danh mục")).perform(scrollTo(),click());
+            onView(withHint("Gõ tên để tìm")).perform(replaceText(args.getString("ingredientName")),closeSoftKeyboard());
+            onView(isRoot()).perform(waitFor(withText(args.getString("ingredientName")+" · g")));onView(withText(args.getString("ingredientName")+" · g")).perform(click());
+            onView(withId(R.id.form_quantity)).perform(scrollTo(),replaceText("100"),closeSoftKeyboard());
+            onView(withContentDescription("Tăng hạn dùng một ngày")).perform(scrollTo(),click(),click());
+            onView(withContentDescription("Giảm hạn dùng một ngày")).perform(scrollTo(),click());
+            onView(withText("Còn 1 ngày")).check(matches(isDisplayed()));screenshot("expiry-day-stepper");
+            onView(withText("Lưu thay đổi")).perform(scrollTo(),click());
+            SystemClock.sleep(500);
+        }
+        List<Ingredient> stock=ok(api.fridge(null,null)).values();assertEquals(1,stock.size());assertEquals(java.time.LocalDate.now().plusDays(1).toString(),stock.get(0).expiresAt);
     }
     private void waitAdapterCount(ActivityScenario<FridgeActivity> scenario,int count){
         int[] value={-1};for(int i=0;i<60&&value[0]!=count;i++){instrumentation.waitForIdleSync();scenario.onActivity(activity->value[0]=((androidx.recyclerview.widget.RecyclerView)activity.findViewById(R.id.rvItems)).getAdapter().getItemCount());if(value[0]!=count)SystemClock.sleep(100);}assertEquals(count,value[0]);

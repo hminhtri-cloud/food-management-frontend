@@ -1,5 +1,36 @@
 # Android completion — 11/12/2026
 
+## Bản 1.2.0 — chỉnh theo phản hồi dùng thật 13/12/2026
+
+- Bỏ mũi tên back ở Home. Chat như nhắn tin: Anh bên phải/Bếp bên trái, vùng
+  nhập dưới cùng, lịch sử cuộn riêng; xóa trong menu, có xác nhận.
+- Lưu tối đa 500 tin bằng AES-GCM/Android Keystore, scope theo URL + userId.
+  Đóng/mở màn đọc lại, không trộn tài khoản. Chỉ 12 tin gần nhất gửi Gemini;
+  không đồng bộ nhiều thiết bị. Không lưu plaintext hoặc bật backup.
+- Soạn bữa dùng RecyclerView header cuộn; chỉ toolbar và lưu cố định. Lọc nâng
+  cao thu gọn, chip đã chọn không hiện khi rỗng. Giảm chữ/nút ở vùng xem món.
+- Hạn dùng có +/− từng ngày, chọn nhanh 1/2/3/7 ngày hoặc bỏ hạn; vẫn lưu ISO
+  đúng API, không tự đoán ngày. Dùng ở nhập tủ/scan và form hạn dùng nullable.
+- Thêm checkbox từng dòng mua sắm, lưu purchased thật; không tự nhập kho.
+  Bỏ thao tác đánh dấu trùng trong menu, nút Hủy/chọn đơn vị/increment lượng trùng.
+- VersionCode 3. Quyết định:
+  [`../food-completion-backend/docs/usability-1.2.md`](../food-completion-backend/docs/usability-1.2.md).
+- Backend mới test 95/95; Admin Web 16/16 pass. Public còn release cũ, generate/
+  confirm 404; AWS session expired và SSH IP cũ timeout. Push không thay thế deploy.
+- Lượt đầy đủ **30/30 instrumentation pass**: `.emulator/ux-full-instrumentation.txt`;
+  **39/39 unit pass**, lint 0 errors/443 warnings, release R8 build thành công.
+  28 screenshot emulator trong `.emulator/screenshots/`; đã xem chat hai phía,
+  header cuộn để chừa chỗ món, hạn dùng ngày và checkbox đã mua.
+- Sửa test chuyển màn chờ root mới bằng UI Automator; không tăng timeout
+  hoặc giả response để che lỗi. Preview/confirm thực sự trả 200/201 qua backend test.
+- Sau chốt khóa menu xóa khi AI đang trả lời, chạy lại **2/2 bài chat pass**
+  (consent/rotation/clear và history/cách ly/mã hóa); `.emulator/instrumentation.txt`.
+- APK giao cuối:
+  `/Users/huynhminhtri/project/food-delivery-1.2.0-20261213/BepNha-1.2.0-public-debug.apk`.
+  SHA-256 `ff3e9048b970ac9bba3123391390db89639434cb855971d975e127f1fd055b8c`.
+  Chữ ký debug verify thành công; DEX có hai URL public và không có
+  `http://10.0.2.2:`. Cùng thư mục có bản release unsigned cần owner ký và 28 ảnh.
+
 ## Cập nhật Git — 13/12/2026
 
 - Metadata repo gốc hiện truy cập lại được; giữ nguyên lịch sử Git.

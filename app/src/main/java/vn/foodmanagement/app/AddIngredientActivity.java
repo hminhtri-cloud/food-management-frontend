@@ -122,6 +122,7 @@ public final class AddIngredientActivity extends SessionActivity {
     save = findViewById(R.id.btnSave);
     save.setOnClickListener(v -> submit());
     findViewById(R.id.btnCancel).setOnClickListener(v -> finish());
+    findViewById(R.id.btnCancel).setVisibility(View.GONE);
     if (!model.ready) {
       body.addView(Ui.text(this, "Đang tải dữ liệu hiện tại để tránh ghi đè nhầm…", 16, false));
       body.addView(Ui.outline(this, "Tải lại", this::loadSeed));
@@ -148,34 +149,7 @@ public final class AddIngredientActivity extends SessionActivity {
   }
 
   private void quantityField(String label) {
-    Ui.Field field = field("quantity", label, decimal());
-    LinearLayout stepper = Ui.row(this);
-    for (int direction : new int[] {-1, 1})
-      stepper.addView(
-          Ui.outline(
-              this,
-              direction < 0 ? "− Giảm" : "+ Tăng",
-              () -> {
-                try {
-                  java.math.BigDecimal amount =
-                      new java.math.BigDecimal(
-                          text("quantity").isEmpty() ? "0" : text("quantity").replace(',', '.'));
-                  String unit = text("unit").trim().toLowerCase(Locale.ROOT);
-                  java.math.BigDecimal step =
-                      new java.math.BigDecimal(unit.equals("kg") || unit.equals("l") ? "0.1" : "1");
-                  java.math.BigDecimal next =
-                      amount
-                          .add(step.multiply(java.math.BigDecimal.valueOf(direction)))
-                          .max(java.math.BigDecimal.ZERO);
-                  if (next.compareTo(new java.math.BigDecimal("99999999.99")) > 0) return;
-                  field.value(next.stripTrailingZeros().toPlainString());
-                } catch (Exception error) {
-                  field.layout.setError("Nhập số lượng hợp lệ trước khi điều chỉnh");
-                }
-              }),
-          new LinearLayout.LayoutParams(0, -2, 1));
-    body.addView(stepper);
-    Ui.space(body, 8);
+    field("quantity", label, decimal());
   }
 
   private Ui.Field field(String key, String label, int type) {
@@ -246,22 +220,7 @@ public final class AddIngredientActivity extends SessionActivity {
 
   private void unitField() {
     field("unit", "Đơn vị", InputType.TYPE_CLASS_TEXT)
-        .help("Dùng g/kg, ml/l hoặc đơn vị đếm. Không tự quy đổi bó sang kg.");
-    body.addView(
-        Ui.outline(
-            this,
-            "Chọn đơn vị chuẩn",
-            () -> {
-              Call<Units> call = client.api().units();
-              model.<Units>slot("units").data().removeObservers(this);
-              long version =
-                  model.<Units>slot("units").value() == null
-                      ? 1
-                      : model.<Units>slot("units").value().version + 1;
-
-              model.run("units", call);
-            }),
-        Ui.match());
+        .help(null);
   }
 
   private long selected(String key, String label) {

@@ -365,6 +365,7 @@ public final class ShoppingListActivity extends SessionActivity {
       {
         Shopping item = (Shopping) value;
         Row row =new Row("shopping:"+item.id,item.name,amount(item.quantity,item.unit)+(item.movedAt!=null?" · Đã vào tủ":item.purchased?" · Đã mua":"")).compact().tap(()->shoppingActions(item));
+        if(item.movedAt==null)row.check(item.purchased,()->{JsonObject body=new JsonObject();body.addProperty("purchased",!item.purchased);perform(api().editShopping(item.id,body),"Đã cập nhật");});
         rows.add(row);
       }
     }
@@ -372,11 +373,10 @@ public final class ShoppingListActivity extends SessionActivity {
   }
 
   private void shoppingActions(Shopping item){
-    String[] labels=item.movedAt==null?new String[]{item.purchased?"Bỏ đánh dấu đã mua":"Đánh dấu đã mua","Đưa vào tủ","Sửa","Xóa mục"}:new String[]{"Xóa mục"};
+    String[] labels=item.movedAt==null?new String[]{"Đưa vào tủ","Sửa","Xóa mục"}:new String[]{"Xóa mục"};
     new MaterialAlertDialogBuilder(this).setTitle(item.name+" · "+amount(item.quantity,item.unit)).setItems(labels,(d,index)->{
-      if(item.movedAt!=null||index==3)Ui.confirm(this,"Xóa khỏi danh sách mua?","Đồ đã vào tủ vẫn được giữ lại.",()->perform(api().deleteShopping(item.id),"Đã xóa mục mua"));
-      else if(index==0){JsonObject body=new JsonObject();body.addProperty("purchased",!item.purchased);perform(api().editShopping(item.id,body),"Đã cập nhật");}
-      else if(index==1)edit("move",item);else edit("shopping",item);
+      if(item.movedAt!=null||index==2)Ui.confirm(this,"Xóa khỏi danh sách mua?","Đồ đã vào tủ vẫn được giữ lại.",()->perform(api().deleteShopping(item.id),"Đã xóa mục mua"));
+      else if(index==0)edit("move",item);else edit("shopping",item);
     }).setNegativeButton("Đóng",null).show();
   }
   private void completeShopping(){

@@ -44,6 +44,7 @@ public final class DayPlanActivity extends SessionActivity {
   private ChipGroup chosen;
   private HorizontalScrollView chosenScroll;
   private Choices adapter;
+  private RecyclerView plannerList;
   private final List<MaterialButton> mealButtons = new ArrayList<>(),
       typeButtons = new ArrayList<>();
   private static final String[] MEALS = {"BREAKFAST", "LUNCH", "DINNER", "SNACK"};
@@ -192,7 +193,7 @@ public final class DayPlanActivity extends SessionActivity {
     root.addView(bar);
     bar.getMenu()
         .add("Xem cả ngày")
-        .setShowAsActionFlags(android.view.MenuItem.SHOW_AS_ACTION_IF_ROOM)
+        .setShowAsActionFlags(android.view.MenuItem.SHOW_AS_ACTION_NEVER)
         .setOnMenuItemClickListener(
             item -> {
               preview();
@@ -227,10 +228,11 @@ public final class DayPlanActivity extends SessionActivity {
             });
     LinearLayout top = Ui.column(this);
     top.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), 0);
-    root.addView(top);
     dateButton = Ui.outline(this, "", this::chooseDate);
     top.addView(dateButton, Ui.match());
-    top.addView(
+    LinearLayout advanced=Ui.column(this);advanced.setVisibility(View.GONE);
+    bar.getMenu().add("Lọc món").setShowAsActionFlags(android.view.MenuItem.SHOW_AS_ACTION_IF_ROOM).setOnMenuItemClickListener(item->{advanced.setVisibility(advanced.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);if(plannerList!=null)plannerList.scrollToPosition(0);return true;});
+    advanced.addView(
         Ui.cuisineTabs(
             this,
             model.cuisine,
@@ -274,7 +276,7 @@ public final class DayPlanActivity extends SessionActivity {
     frequent.setOnClickListener(v->{model.sort="frequent".equals(model.sort)?"match":"frequent";frequent.setText("frequent".equals(model.sort)?"✓ Hay nấu":"Hay nấu");loadCatalog(true);});
     filters.addView(frequent);
     types.addView(filters);
-    top.addView(types);
+    advanced.addView(types);
     for (int i = -1; i < DishTypes.CODES.length; i++) {
       String code = i < 0 ? null : DishTypes.CODES[i];
       MaterialButton button =
@@ -294,6 +296,7 @@ public final class DayPlanActivity extends SessionActivity {
     search.setSingleLine(true);
     search.setText(model.query);
     top.addView(search, Ui.match());
+    top.addView(advanced);
     search.addTextChangedListener(
         new TextWatcher() {
           public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
@@ -323,9 +326,20 @@ public final class DayPlanActivity extends SessionActivity {
     status.setEllipsize(android.text.TextUtils.TruncateAt.END);
     top.addView(status);
     RecyclerView list = new RecyclerView(this);
+    plannerList=list;
     list.setLayoutManager(new LinearLayoutManager(this));
     adapter = new Choices();
-    list.setAdapter(adapter);
+    RecyclerView.Adapter<RecyclerView.ViewHolder> header=new RecyclerView.Adapter<RecyclerView.ViewHolder>(){
+      public int getItemCount(){return 1;}
+      public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent,int type){
+        if(top.getParent()!=null)((ViewGroup)top.getParent()).removeView(top);
+        top.setLayoutParams(new RecyclerView.LayoutParams(-1,-2));
+        return new RecyclerView.ViewHolder(top){};
+      }
+      public void onBindViewHolder(RecyclerView.ViewHolder holder,int position){}
+    };
+    list.setAdapter(new androidx.recyclerview.widget.ConcatAdapter(header,adapter));
+    list.setContentDescription("Danh sách món — cuộn để ẩn bộ lọc");
     root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
     LinearLayout bottom = Ui.column(this);
     bottom.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), Ui.dp(this, 8));
@@ -433,6 +447,8 @@ public final class DayPlanActivity extends SessionActivity {
         chosen.addView(chip);
       }
     chosenScroll.getLayoutParams().height = Ui.dp(this, 48);
+    chosenScroll.setVisibility(meal.isEmpty()?View.GONE:View.VISIBLE);
+    summary.setVisibility(meal.isEmpty()?View.GONE:View.VISIBLE);
     chosenScroll.requestLayout();
     boolean fetching = loading("catalog") || loading("day");
     progress.setVisibility(fetching || saving ? View.VISIBLE : View.GONE);
@@ -452,7 +468,8 @@ public final class DayPlanActivity extends SessionActivity {
                 : model.catalog.isEmpty()
                     ? "Chưa có món trong nhóm này. Thử Tất cả hoặc nhóm khác."
                     : "Xếp theo % khớp giảm dần, đã trừ phần dành cho thực đơn. Chọn món chưa trừ"
-                        + " kho thật.");
+                         + " kho thật.");
+    status.setVisibility(!model.loaded||model.catalog.isEmpty()?View.VISIBLE:View.GONE);
     adapter.notifyDataSetChanged();
   }
 

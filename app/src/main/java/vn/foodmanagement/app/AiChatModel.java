@@ -11,5 +11,6 @@ public final class AiChatModel extends RequestModel {
     public final List<Message> history=new ArrayList<>();
     public String draft="",pending;
     public boolean consented;
+    public boolean loaded;
     public long handled=-1;
 }
