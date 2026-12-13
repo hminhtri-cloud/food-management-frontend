@@ -1,5 +1,22 @@
 # Android completion — 11/12/2026
 
+## Backend chuyển sang Azure — 14/12/2026
+
+- Backend 1.3.0 đã dựng mới trên Azure theo yêu cầu bỏ dữ liệu AWS cũ.
+- Giữ nguyên `https://api.hminhtri.cloud/` và
+  `https://admin-api.hminhtri.cloud/`; APK 1.3.0 không cần đổi URL.
+- Public User/Admin health trả `azure-fresh-20261214-1`. API soạn ngày
+  GET/PUT, xếp thực đơn tự động, nấu thiếu kho và retry đã smoke qua HTTPS thật.
+- Đây là **database mới**: cần đăng xuất phiên AWS cũ và đăng ký lại.
+  Không có tài khoản admin mặc định, chỉ cấp quyền cho tài khoản chủ dự án xác nhận.
+- Không sửa lại giao diện đã hoàn thành; kết quả Android 33/33 instrumentation,
+  39/39 unit bên dưới thuộc lần kiểm thử bản 1.3.0 trước, không phải chạy lại trên
+  Azure. Lần này kiểm thử backend Azure qua HTTP/HTTPS, không gọi AI production.
+- Đã cài lại **APK public 1.3.0** trên emulator và chạy `tools/public-apk-smoke.py`:
+  cả User/Admin nhận đúng phản hồi HTTPS từ backend với tài khoản không tồn tại.
+  SHA-256 vẫn là `56826686a4ca3da00e9d5235526c00ece211dd594e88ede2b753c7bbca31fc36`.
+  Contract checker pass 109/117; structure checker pass 59 Activities.
+
 ## Bản 1.3.0 — theo phản hồi bổ sung 13/12/2026
 
 - Nấu thiếu nguyên liệu vẫn ghi lịch sử, gửi allowMissing; chỉ trừ phần kho
