@@ -401,6 +401,14 @@ public final class RecipeDetailActivity extends SessionActivity {
     body.addView(
         Ui.outline(this, "Xem nhận xét", () -> ScreenNavigation.open(this, "reviews", id)),
         Ui.match());
+    for(int index=body.getChildCount()-1;index>=0;index--){
+      View child=body.getChildAt(index);
+      if(child instanceof com.google.android.material.button.MaterialButton&&child!=cook){
+        com.google.android.material.button.MaterialButton action=(com.google.android.material.button.MaterialButton)child;
+        bar.getMenu().add(action.getText()).setOnMenuItemClickListener(item->{action.performClick();return true;});
+        body.removeViewAt(index);
+      }
+    }
     final int previous = scrollY;
     final LinearLayout renderedBody = body;
     renderedBody.post(

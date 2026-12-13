@@ -256,8 +256,7 @@ public final class RecordCookingActivity extends SessionActivity {
       body.addView(
           Ui.text(
               this,
-              "Tự trừ lô gần hết hạn trước, không lấy đồ hết hạn. Nếu không đủ hoặc không thể trừ"
-                  + " chính xác theo đơn vị lô, hệ thống sẽ từ chối toàn bộ.",
+               "Vẫn nấu khi thiếu nguyên liệu. Chỉ trừ phần có trong tủ, còn hạn và rõ lượng; gạo, gia vị có sẵn không bị trừ.",
               14,
               false));
     body.addView(
@@ -314,11 +313,10 @@ public final class RecordCookingActivity extends SessionActivity {
     {
       if (model.recordId <= 0) throw new IllegalArgumentException("Chưa chọn công thức");
       b.addProperty("recipeId", model.recordId);
+      b.addProperty("allowMissing",true);
       b.addProperty("servings", Validation.integer(text("servings"), 1, 100, "Số phần"));
       nullable(b, "note", optional("note"));
       if (Boolean.parseBoolean(text("manual"))) {
-        if (used().isEmpty())
-          throw new IllegalArgumentException("Chọn ít nhất một lô thực tế đã dùng");
         JsonArray values = new JsonArray();
         for (Used item : used()) {
           JsonObject row = new JsonObject();

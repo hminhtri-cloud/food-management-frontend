@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.TreeSet;
 
 public final class ScreenModel extends RequestModel {
+  public String calendarDay;
     public String query="",status,mode="recommendations";
     public Long categoryId;
     public Boolean canCook;

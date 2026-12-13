@@ -118,16 +118,10 @@ public final class MealsActivity extends SessionActivity {
                 model.cuisine = cuisine;
                 load(1);
               }));
-      dishTypeButton =
-          Ui.outline(
-              MealsActivity.this,
-              model.dishType == null ? "Tất cả món" : DishTypes.label(model.dishType),
-              this::dishFilter);
-      LinearLayout controls=Ui.row(this);controls.addView(dishTypeButton,new LinearLayout.LayoutParams(0,-2,1));
-      MaterialButton order=Ui.outline(this,"frequent".equals(model.sort)?"Hay nấu":"Tên món",()->{});
-      order.setOnClickListener(v->Ui.choose(this,"Sắp xếp món",new String[]{"Tên món","Hay nấu","Theo đồ trong tủ"},"frequent".equals(model.sort)?1:"recommendations".equals(model.mode)?2:0,index->{
-        model.sort=index==1?"frequent":"name";model.mode=index==2?"recommendations":"all";order.setText(new String[]{"Tên món","Hay nấu","Theo tủ"}[index]);load(1);
-      }));controls.addView(order,new LinearLayout.LayoutParams(0,-2,1));root.addView(controls,Ui.match());
+      root.addView(Ui.typeChecks(this,model.dishType,value->{model.dishType=value;load(1);}));
+      toolbar.getMenu().add("Sắp xếp").setOnMenuItemClickListener(v->{Ui.choose(this,"Sắp xếp món",new String[]{"Tên món","Hay nấu","Theo đồ trong tủ"},0,index->{
+        model.sort=index==1?"frequent":"name";model.mode=index==2?"recommendations":"all";load(1);
+      });return true;});
     }
     if (searchable()) {
       EditText search = findViewById(R.id.edtSearch);
@@ -149,6 +143,7 @@ public final class MealsActivity extends SessionActivity {
               searchHandler.postDelayed(() -> load(1), 350);
             }
           });
+      Ui.search(toolbar,search);
     }
     banner = findViewById(R.id.tvError);
     progress = findViewById(R.id.progressBar);
@@ -160,7 +155,7 @@ public final class MealsActivity extends SessionActivity {
     adapter = new RowsAdapter();
     int widthDp = getResources().getConfiguration().screenWidthDp;
     boolean statsGrid = false;
-    boolean recipeGrid = (widthDp >= 720);
+    boolean recipeGrid = false;
     if (statsGrid || recipeGrid) {
       androidx.recyclerview.widget.GridLayoutManager grid =
           new androidx.recyclerview.widget.GridLayoutManager(MealsActivity.this, 2);
@@ -176,12 +171,21 @@ public final class MealsActivity extends SessionActivity {
           });
       list.setLayoutManager(grid);
     } else list.setLayoutManager(new LinearLayoutManager(MealsActivity.this));
-    list.setAdapter(adapter);
+    ((android.view.ViewGroup)root.getParent()).removeView(root);
+    RecyclerView.Adapter<RecyclerView.ViewHolder> header=new RecyclerView.Adapter<RecyclerView.ViewHolder>(){
+      public int getItemCount(){return 1;}
+      public RecyclerView.ViewHolder onCreateViewHolder(android.view.ViewGroup parent,int type){if(root.getParent()!=null)((android.view.ViewGroup)root.getParent()).removeView(root);root.setLayoutParams(new RecyclerView.LayoutParams(-1,-2));return new RecyclerView.ViewHolder(root){};}
+      public void onBindViewHolder(RecyclerView.ViewHolder holder,int position){}
+    };
+    list.setAdapter(new androidx.recyclerview.widget.ConcatAdapter(header,adapter));
     list.setClipToPadding(false);
     list.setPadding(0, 0, 0, Ui.dp(MealsActivity.this, 16));
     swipe.setOnRefreshListener(() -> load(1));
     more = findViewById(R.id.btnLoadMore);
-    more.setOnClickListener(v -> load(model.page + 1));
+    more.setVisibility(View.GONE);
+    list.addOnScrollListener(new RecyclerView.OnScrollListener(){public void onScrolled(RecyclerView view,int dx,int dy){
+      if(dy>0&&!view.canScrollVertically(1)&&model.page<model.totalPages&&(model.slot("list").value()==null||!model.slot("list").value().loading))load(model.page+1);
+    }});
     ActivityNavigation.bind(this, screen);
     observeData();
   }
@@ -369,7 +373,7 @@ public final class MealsActivity extends SessionActivity {
     empty.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
     if (rows.isEmpty()) empty.setText(emptyText());
     boolean special = (false);
-    more.setVisibility(!special && model.page < model.totalPages ? View.VISIBLE : View.GONE);
+    more.setVisibility(View.GONE);
   }
 
   private String emptyText() {
@@ -401,19 +405,9 @@ public final class MealsActivity extends SessionActivity {
                     + (Boolean.FALSE.equals(recipe.matchesPreferences)
                         ? "\n⚠ Có nguyên liệu trùng danh sách kiêng / dị ứng"
                         : ""))
-            .image(client.imageUrl(recipe.imageUrl))
-            .badge(
-                recipe.shouldCookSoon
-                    ? "Ưu tiên dùng đồ sắp hết hạn"
-                    : recipe.canCook ? "Có thể nấu" : "Khám phá món mới")
+            .compact()
             .warning(recipe.shouldCookSoon)
-            .tap(() -> openRecipe(recipe))
-            .action(
-                recipe.isFavorite ? "♥ Bỏ yêu thích" : "♡ Lưu yêu thích",
-                () ->
-                    perform(
-                        recipe.isFavorite ? api().unfavorite(recipe.id) : api().favorite(recipe.id),
-                        "Đã cập nhật yêu thích"));
+            .tap(() -> openRecipe(recipe));
     if (Boolean.FALSE.equals(recipe.matchesPreferences)) row.danger();
     return row;
   }

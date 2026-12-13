@@ -23,6 +23,7 @@ import com.google.gson.JsonObject;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.util.UUID;
+import java.util.List;
 import org.hamcrest.Matcher;
 import org.junit.Assume;
 import org.junit.Before;
@@ -113,7 +114,7 @@ public class AiJourneyTest {
         try(ActivityScenario<ReceiptScanActivity> scenario=ActivityScenario.launch(ReceiptScanActivity.class)){
             onView(withText("Chọn ảnh")).perform(scrollTo(),click());onView(withText("Tiếp tục")).perform(click());
             onView(isRoot()).perform(waitForTag("ai-select:0"));
-            onView(withTagValue(is("ai-select:0"))).perform(scrollTo()).check(matches(isChecked()));
+            onView(withTagValue(is("ai-select:0"))).perform(scrollTo()).check(matches(not(isChecked()))).perform(click());
             onView(withTagValue(is("ai-select:1"))).perform(scrollTo()).check(matches(not(isChecked())));
             onView(withTagValue(is("ai-select:1"))).check(matches(withText(containsString("cần chọn tên"))));
             assertTrue(ok(api.fridge(null,null)).values().isEmpty());
@@ -134,6 +135,23 @@ public class AiJourneyTest {
         }finally{instrumentation.removeMonitor(monitor);file.delete();}
         Page<Ingredient> fridge=ok(api.fridge(null,null));assertEquals(1,fridge.values().size());
         assertEquals(0.75,fridge.values().get(0).quantity,0);assertEquals("kg",fridge.values().get(0).unit);
+    }
+    @Test public void receiptFiveRowsImportsOnlyTheTwoSelected()throws Exception{
+        File file=new File(app.getCacheDir(),"ai-camera/ui-select-two.png");file.getParentFile().mkdirs();
+        Bitmap image=Bitmap.createBitmap(80,80,Bitmap.Config.ARGB_8888);
+        try(FileOutputStream out=new FileOutputStream(file)){image.compress(Bitmap.CompressFormat.PNG,100,out);}finally{image.recycle();}
+        Uri uri=FileProvider.getUriForFile(app,app.getPackageName()+".files",file);
+        Instrumentation.ActivityMonitor monitor=new Instrumentation.ActivityMonitor(){@Override public Instrumentation.ActivityResult onStartActivity(Intent intent){
+            return Intent.ACTION_OPEN_DOCUMENT.equals(intent.getAction())?new Instrumentation.ActivityResult(Activity.RESULT_OK,new Intent().setData(uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)):null;
+        }};instrumentation.addMonitor(monitor);
+        try(ActivityScenario<ReceiptScanActivity> scenario=ActivityScenario.launch(ReceiptScanActivity.class)){
+            onView(withText("Chọn ảnh")).perform(scrollTo(),click());onView(withText("Tiếp tục")).perform(click());onView(isRoot()).perform(waitForTag("ai-select:4"));
+            for(int index=0;index<5;index++)onView(withTagValue(is("ai-select:"+index))).perform(scrollTo()).check(matches(not(isChecked())));
+            onView(withTagValue(is("ai-select:0"))).perform(scrollTo(),click());onView(withTagValue(is("ai-select:2"))).perform(scrollTo(),click());
+            scenario.recreate();onView(isRoot()).perform(waitForText("Chọn để thêm · 2/5"));screenshot("receipt-only-two-of-five");
+            onView(withText("Xác nhận thêm vào tủ")).perform(scrollTo(),click());onView(isRoot()).perform(waitForText("Đã lưu vào tủ"));
+            List<Ingredient> stock=ok(api.fridge(null,null)).values();assertEquals(2,stock.size());assertTrue(stock.stream().anyMatch(i->"Cam".equals(i.name)));assertFalse(stock.stream().anyMatch(i->"Chuối".equals(i.name)||"Dứa".equals(i.name)));
+        }finally{instrumentation.removeMonitor(monitor);file.delete();}
     }
     @Test public void realSystemCameraReturnsPhotoForReviewAndDoesNotAutoImport()throws Exception{
         try(ActivityScenario<IngredientRecognitionActivity> scenario=ActivityScenario.launch(IngredientRecognitionActivity.class)){
@@ -164,6 +182,7 @@ public class AiJourneyTest {
             done.click();
             onView(isRoot()).perform(waitForTag("ai-select:0"));
             onView(withTagValue(is("ai-select:0"))).perform(scrollTo()).check(matches(withText(containsString("chưa rõ lượng"))));
+            onView(withTagValue(is("ai-select:0"))).perform(click());
             onView(withText("Xác nhận thêm vào tủ")).perform(scrollTo(),click());
             onView(isRoot()).perform(waitForText("Vui lòng nhập số lượng"));
             onView(withText("Vui lòng nhập số lượng")).perform(scrollTo()).check(matches(isDisplayed()));

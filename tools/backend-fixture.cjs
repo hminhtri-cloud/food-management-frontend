@@ -24,10 +24,10 @@ async function serve(){
   await pool.end();};
  try{
    const hash=await bcrypt.hash(password,4);
-    for(const name of ['compactFridgeHasFortyRowsCategoriesAndOneRemoval','petOpensChatAndCameraIsTheDefaultAddAction','randomWeekShowsShoppingAfterConfirmation','boughtEverythingMovesTheSnapshotOnlyOnce','vietnameseNameSurvivesRegistrationRecreation','chatHistorySurvivesCloseAndIsAccountScoped','shoppingCheckboxPersistsWithoutMovingStock','homeHasNoBackAndPlannerHeaderScrolls','expiryStepperUsesDaysAndSavesDate']){
+    for(const name of ['compactFridgeHasFortyRowsCategoriesAndOneRemoval','petOpensChatAndCameraIsTheDefaultAddAction','randomWeekShowsShoppingAfterConfirmation','boughtEverythingMovesTheSnapshotOnlyOnce','vietnameseNameSurvivesRegistrationRecreation','chatHistorySurvivesCloseAndIsAccountScoped','shoppingCheckboxPersistsWithoutMovingStock','homeHasNoBackAndPlannerHeaderScrolls','expiryStepperUsesDaysAndSavesDate','cookingWithoutStockStillRecordsSession','compactMealsAndWeekCalendar']){
     users.push((await pool.query("INSERT INTO users(email,password_hash,full_name,role) VALUES($1,$2,'UI đơn giản','USER') RETURNING id",[`${prefix}-simple-${name}@example.com`,hash])).rows[0].id);
    }
-   for(const name of ['directoryHasVisibleEntryPointsForAllThreeAiFeatures','chatConsentRotationAndClearDoNotWriteStock','receiptPickerRequiresReviewAndImportsOnlyOnceAcrossRecreation','realSystemCameraReturnsPhotoForReviewAndDoesNotAutoImport','providerErrorKeepsDraftAndCanBeRetriedWithoutStockChanges']){
+    for(const name of ['directoryHasVisibleEntryPointsForAllThreeAiFeatures','chatConsentRotationAndClearDoNotWriteStock','receiptPickerRequiresReviewAndImportsOnlyOnceAcrossRecreation','receiptFiveRowsImportsOnlyTheTwoSelected','realSystemCameraReturnsPhotoForReviewAndDoesNotAutoImport','providerErrorKeepsDraftAndCanBeRetriedWithoutStockChanges']){
     users.push((await pool.query("INSERT INTO users(email,password_hash,full_name,role) VALUES($1,$2,'AI UI E2E','USER') RETURNING id",[`${prefix}-ai-${name}@example.com`,hash])).rows[0].id);
    }
   for(const role of ['USER','ADMIN'])users.push((await pool.query("INSERT INTO users(email,password_hash,full_name,role) VALUES($1,$2,'Frontend E2E',$3) RETURNING id",[`${prefix}-${role}@example.com`,hash,role])).rows[0].id);
@@ -49,7 +49,7 @@ async function serve(){
       const receipt=Boolean(data.generationConfig.responseSchema.properties.merchant);
       output={items:[{name:ingredientName,confidence:0.96,quantity:receipt?0.5:null,unit:receipt?'kg':null,
        quantityNote:receipt?'0.5 kg trên hóa đơn':null}]};
-      if(receipt)output.items.push({name:'Nguyên liệu chưa khớp E2E',confidence:0.3,quantity:null,unit:null});
+       if(receipt)output.items.push({name:'Nguyên liệu chưa khớp E2E',confidence:0.3,quantity:null,unit:null},...['Cam','Dứa','Chuối'].map(name=>({name,confidence:0.95,quantity:1,unit:'kg'})));
      }else{
       const context=JSON.parse(data.contents[0].parts[0].text);
       if(context.message==='E2E_PROVIDER_ERROR')return new Response('{}',{status:503});

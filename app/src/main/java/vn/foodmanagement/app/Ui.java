@@ -299,36 +299,41 @@ public final class Ui {
   public static LinearLayout cuisineTabs(
       Context context, String selected, Consumer<String> changed) {
     LinearLayout row = row(context);
-    java.util.List<MaterialButton> buttons = new java.util.ArrayList<>();
-    for (String code :
-        new String[] {
-          vn.foodmanagement.app.Cuisines.VIETNAMESE, vn.foodmanagement.app.Cuisines.INTERNATIONAL
-        }) {
-      MaterialButton button =
-          outline(
-              context,
-              vn.foodmanagement.app.Cuisines.label(code),
-              () -> {
-                for (MaterialButton item : buttons) {
-                  boolean active = item.getTag().equals("cuisine:" + code);
-                  item.setBackgroundTintList(
-                      android.content.res.ColorStateList.valueOf(
-                          color(context, active ? R.color.green : R.color.surface)));
-                  item.setTextColor(
-                      active ? android.graphics.Color.WHITE : color(context, R.color.green));
-                }
-                changed.accept(code);
-              });
-      button.setTag("cuisine:" + code);
-      boolean active = code.equals(selected);
-      button.setBackgroundTintList(
-          android.content.res.ColorStateList.valueOf(
-              color(context, active ? R.color.green : R.color.surface)));
-      button.setTextColor(active ? android.graphics.Color.WHITE : color(context, R.color.green));
-      row.addView(button, new LinearLayout.LayoutParams(0, -2, 1));
-      buttons.add(button);
-    }
+    String[] codes={Cuisines.VIETNAMESE,Cuisines.INTERNATIONAL};final String[] current={selected};
+    MaterialButton button=outline(context,Cuisines.label(selected)+" ▾",()->{});
+    button.setContentDescription("Chọn kiểu món");
+    button.setOnClickListener(v->new MaterialAlertDialogBuilder(context).setTitle("Kiểu món")
+        .setSingleChoiceItems(new String[]{Cuisines.label(codes[0]),Cuisines.label(codes[1])},codes[1].equals(current[0])?1:0,(dialog,index)->{
+          current[0]=codes[index];button.setText(Cuisines.label(current[0])+" ▾");dialog.dismiss();changed.accept(current[0]);
+        }).show());
+    row.addView(button,new LinearLayout.LayoutParams(-2,-2));
     return row;
+  }
+
+  public static void search(com.google.android.material.appbar.MaterialToolbar toolbar,android.widget.EditText target){
+    target.setVisibility(View.GONE);
+    androidx.appcompat.widget.SearchView search=new androidx.appcompat.widget.SearchView(toolbar.getContext());
+    search.setQueryHint(target.getHint());search.setMaxWidth(Integer.MAX_VALUE);
+    android.view.MenuItem item=toolbar.getMenu().add("Tìm kiếm").setIcon(android.R.drawable.ic_menu_search)
+        .setShowAsActionFlags(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS|android.view.MenuItem.SHOW_AS_ACTION_COLLAPSE_ACTION_VIEW).setActionView(search);
+    search.setOnQueryTextListener(new androidx.appcompat.widget.SearchView.OnQueryTextListener(){
+      public boolean onQueryTextSubmit(String text){search.clearFocus();return true;}
+      public boolean onQueryTextChange(String text){if(!text.equals(target.getText().toString()))target.setText(text);return true;}
+    });
+    if(target.length()>0){item.expandActionView();search.setQuery(target.getText(),false);}
+  }
+  public static View typeChecks(Context context,String selected,Consumer<String> changed){
+    android.widget.HorizontalScrollView scroll=new android.widget.HorizontalScrollView(context);scroll.setHorizontalScrollBarEnabled(false);
+    LinearLayout row=row(context);scroll.addView(row);
+    java.util.List<com.google.android.material.checkbox.MaterialCheckBox> checks=new java.util.ArrayList<>();
+    for(int index=-1;index<DishTypes.CODES.length;index++){
+      String code=index<0?null:DishTypes.CODES[index];
+      com.google.android.material.checkbox.MaterialCheckBox box=new com.google.android.material.checkbox.MaterialCheckBox(context);
+      box.setText(index<0?"Tất cả":DishTypes.LABELS[index]);box.setTag(code==null?"all":code);
+      box.setTextSize(12);box.setChecked(java.util.Objects.equals(code,selected));checks.add(box);row.addView(box);
+      box.setOnClickListener(v->{String value=box.isChecked()?code:null;for(com.google.android.material.checkbox.MaterialCheckBox other:checks)other.setChecked(java.util.Objects.equals(value,"all".equals(other.getTag())?null:other.getTag()));changed.accept(value);});
+    }
+    return scroll;
   }
 
   public static void confirm(Context context, String title, String message, Runnable action) {

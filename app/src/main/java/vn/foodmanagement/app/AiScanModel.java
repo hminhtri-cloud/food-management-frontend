@@ -11,7 +11,7 @@ public final class AiScanModel extends RequestModel {
         public String quantity="", unit="", expiry="";
         Draft(RecognitionItem value) {
             item=value;
-            selected=value.ingredientId!=null; // Review all matched rows with one explicit final confirmation.
+            selected=false; // Import only the rows explicitly chosen by the user.
             if(value.quantity!=null)quantity=Validation.number(value.quantity);
             if(value.unit!=null)unit=value.unit;
         }

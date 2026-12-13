@@ -277,20 +277,7 @@ public final class DayPlanActivity extends SessionActivity {
     filters.addView(frequent);
     types.addView(filters);
     advanced.addView(types);
-    for (int i = -1; i < DishTypes.CODES.length; i++) {
-      String code = i < 0 ? null : DishTypes.CODES[i];
-      MaterialButton button =
-          Ui.outline(
-              this,
-              i < 0 ? "Tất cả" : DishTypes.LABELS[i],
-              () -> {
-                model.dishType = code;
-                loadCatalog(true);
-              });
-      button.setTag(code == null ? "all" : code);
-      typeButtons.add(button);
-      filters.addView(button);
-    }
+    filters.addView(Ui.typeChecks(this,model.dishType,code->{model.dishType=code;loadCatalog(true);}));
     EditText search = new EditText(this);
     search.setHint("Tìm món để chọn nhiều món");
     search.setSingleLine(true);
@@ -309,6 +296,7 @@ public final class DayPlanActivity extends SessionActivity {
             handler.postDelayed(() -> loadCatalog(true), 300);
           }
         });
+    Ui.search(bar,search);
     error = Ui.text(this, "", 14, false);
     error.setTextColor(Ui.color(this, R.color.danger));
     error.setVisibility(View.GONE);
@@ -339,6 +327,7 @@ public final class DayPlanActivity extends SessionActivity {
       public void onBindViewHolder(RecyclerView.ViewHolder holder,int position){}
     };
     list.setAdapter(new androidx.recyclerview.widget.ConcatAdapter(header,adapter));
+    list.addOnScrollListener(new RecyclerView.OnScrollListener(){public void onScrolled(RecyclerView view,int dx,int dy){if(dy>0&&!view.canScrollVertically(1)&&model.page<model.pages&&!loading("catalog")&&!saving)loadCatalog(false);}});
     list.setContentDescription("Danh sách món — cuộn để ẩn bộ lọc");
     root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
     LinearLayout bottom = Ui.column(this);
@@ -452,7 +441,7 @@ public final class DayPlanActivity extends SessionActivity {
     chosenScroll.requestLayout();
     boolean fetching = loading("catalog") || loading("day");
     progress.setVisibility(fetching || saving ? View.VISIBLE : View.GONE);
-    more.setVisibility(model.page < model.pages ? View.VISIBLE : View.GONE);
+    more.setVisibility(View.GONE);
     more.setEnabled(!fetching && !saving);
     RequestModel.State<?> dayState = model.slot("day").value();
     RequestModel.State<?> catalogState = model.slot("catalog").value();

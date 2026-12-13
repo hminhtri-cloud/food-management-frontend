@@ -1,5 +1,37 @@
 # Android completion — 11/12/2026
 
+## Bản 1.3.0 — theo phản hồi bổ sung 13/12/2026
+
+- Nấu thiếu nguyên liệu vẫn ghi lịch sử, gửi allowMissing; chỉ trừ phần kho
+  thật còn hạn và rõ lượng. Không bắt chọn ít nhất một lô khi đã dùng đồ ngoài tủ.
+- Scan mặc định không chọn hết; checkbox từng dòng, bộ đếm số chọn/tổng,
+  nút sửa bút nhỏ. Nhận 5 dòng nhưng chọn 2 chỉ validate/import đúng 2 dòng.
+- Home/list món bỏ thẻ ảnh lớn và nút phụ; chi tiết chuyển thao tác phụ vào menu.
+- Một nút chọn Việt/quốc tế, phân loại checkbox ngang; tìm bằng icon kính lúp.
+  Bộ lọc cuộn cùng món, bỏ nút Tải thêm; tự tải khi cuộn cuối.
+- Lịch tuần 7 ô ngày và chỉ hiện món của ngày đang chọn, không dàn cả tuần
+  thành hàng chục thẻ/nút. Dữ liệu tuần tải đủ mọi trang.
+- VersionCode 4/versionName 1.3.0. Quyết định và bằng chứng production:
+  [`../food-completion-backend/docs/usability-1.3.md`](../food-completion-backend/docs/usability-1.3.md).
+- Backend production đã deploy `usability-20261213-1`, có random-plans-v1 và
+  partial-cooking-v1. Không còn blocker API thiếu của các mục lịch sử bên dưới.
+- **33/33 instrumentation tests pass**, gồm scan 5→2, nấu không kho, list món
+  gọn và lịch chọn ngày. Dùng HTTP/PostgreSQL thật, Gemini transport giả lập,
+  không phải kiểm tra OCR production. Sau sửa mũi tên và giữ thứ khi chuyển
+  tuần, bài lịch pass lại **1/1**; vault test pass lại **1/1**.
+- **39/39 unit tests**, lint/debug/release build pass; contract checker
+  **109** khai báo/**117** method-path khớp. Structure checker pass.
+  Đã xem ảnh Home, list món, scan chọn 2/5 và lịch tuần; mũi tên tuần hiển thị
+  đúng và kiểm thử chuyển tới/lùi tuần trở lại ngày đã chọn.
+- Chưa có thiết bị vật lý/khóa ký release chủ sở hữu; bản release chưa ký,
+  bản debug ký để cài thử. Lịch sử chat vẫn lưu mã hóa tại máy theo tài khoản.
+- APK public cuối đã cài lên emulator và smoke test đăng nhập User/Admin:
+  cả hai nhận đúng phản hồi từ backend HTTPS (tài khoản không tồn tại bị từ chối).
+  Không tạo tài khoản thật/không gọi AI. SHA-256 debug:
+  `56826686a4ca3da00e9d5235526c00ece211dd594e88ede2b753c7bbca31fc36`.
+- Bộ bàn giao: `/Users/huynhminhtri/project/food-delivery-1.3.0-20261213`,
+  gồm APK debug cài thử, release chưa ký, báo cáo và ảnh/kết quả kiểm thử.
+
 ## Bản 1.2.0 — chỉnh theo phản hồi dùng thật 13/12/2026
 
 - Bỏ mũi tên back ở Home. Chat như nhắn tin: Anh bên phải/Bếp bên trái, vùng

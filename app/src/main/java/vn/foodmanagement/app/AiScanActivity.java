@@ -66,7 +66,7 @@ public abstract class AiScanActivity extends SessionActivity {
         body.addView(Ui.text(this,"Chụp nguyên liệu hoặc chọn ảnh. Kiểm tra các dòng trước khi thêm vào tủ.",14,false));
         choose=Ui.button(this,"Chọn ảnh",()->consent(()->picker.launch(new String[]{"image/jpeg","image/png","image/webp"})));
         camera=Ui.outline(this,"Chụp ảnh",()->consent(this::takePhoto));
-        body.addView(choose,Ui.match());body.addView(camera,Ui.match());
+        LinearLayout imageActions=Ui.row(this);imageActions.addView(choose,new LinearLayout.LayoutParams(0,-2,1));imageActions.addView(camera,new LinearLayout.LayoutParams(0,-2,1));body.addView(imageActions);
         progress=new ProgressBar(this);body.addView(progress);
         error=Ui.text(this,"",14,false);error.setTextColor(Ui.color(this,R.color.danger));body.addView(error);
         results=Ui.column(this);body.addView(results);
@@ -172,7 +172,8 @@ public abstract class AiScanActivity extends SessionActivity {
     private void renderDrafts(){
         results.removeAllViews();
         if(model.drafts.isEmpty()){results.addView(Ui.text(this,"Chưa có ảnh. Chụp rõ, đủ sáng để Bếp nhận đúng hơn.",14,false));return;}
-        results.addView(Ui.text(this,"Kiểm tra danh sách",17,true));
+        TextView count=Ui.text(this,"",16,true);results.addView(count);
+        Runnable selection=()->count.setText("Chọn để thêm · "+model.drafts.stream().filter(d->d.selected).count()+"/"+model.drafts.size());selection.run();
         int index=0;
         for(AiScanModel.Draft draft:model.drafts){
             RecognitionItem item=draft.item;
@@ -182,15 +183,15 @@ public abstract class AiScanActivity extends SessionActivity {
             selected.setTag("ai-select:"+index);
             String name=item.ingredientName!=null?item.ingredientName:item.detectedName==null?"Nguyên liệu":item.detectedName;
             selected.setText(name+": "+(draft.quantity.isEmpty()?"chưa rõ lượng":draft.quantity+" "+draft.effectiveUnit())+(item.ingredientId==null?" · cần chọn tên":""));
-            selected.setTextSize(14);selected.setChecked(draft.selected);selected.setOnCheckedChangeListener((b,value)->draft.selected=value);
+            selected.setTextSize(14);selected.setChecked(draft.selected);selected.setOnCheckedChangeListener((b,value)->{draft.selected=value;selection.run();});
             row.addView(selected,new LinearLayout.LayoutParams(0,-2,1));
-            MaterialButton edit=Ui.outline(this,"Sửa",()->editDraft(draft,rowIndex));edit.setContentDescription("Sửa "+name);edit.setTag("ai-edit:"+index);
+            MaterialButton edit=Ui.outline(this,"✎",()->editDraft(draft,rowIndex));edit.setContentDescription("Sửa "+name);edit.setTag("ai-edit:"+index);
             edit.setPadding(Ui.dp(this,8),0,Ui.dp(this,8),0);edit.setTextSize(13);edit.setSingleLine(true);edit.setMinWidth(0);
-            row.addView(edit,new LinearLayout.LayoutParams(Ui.dp(this,72),-2));results.addView(row,Ui.match());
+            row.addView(edit,new LinearLayout.LayoutParams(Ui.dp(this,48),Ui.dp(this,48)));results.addView(row,Ui.match());
             View divider=new View(this);divider.setBackgroundColor(Ui.color(this,R.color.line));results.addView(divider,new LinearLayout.LayoutParams(-1,Ui.dp(this,1)));
             index++;
         }
-        results.addView(Ui.text(this,"Bỏ chọn dòng không muốn thêm. Chưa rõ lượng thì bấm Sửa.",12,false));
+        results.addView(Ui.text(this,"Chỉ thêm những dòng anh tích chọn. Chạm ✎ để sửa lượng.",12,false));
     }
     private void editDraft(AiScanModel.Draft draft,int index){
         LinearLayout body=Ui.column(this);body.setPadding(Ui.dp(this,22),Ui.dp(this,12),Ui.dp(this,22),0);

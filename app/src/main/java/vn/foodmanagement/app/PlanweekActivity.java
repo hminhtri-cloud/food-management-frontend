@@ -39,6 +39,8 @@ public final class PlanweekActivity extends SessionActivity {
   private MaterialButton retry, more, dishTypeButton;
   private SwipeRefreshLayout swipe;
   private Handler searchHandler;
+  private LinearLayout weekDays;
+  private TextView weekLabel;
 
   private AppCompatActivity activity() {
     return (AppCompatActivity) PlanweekActivity.this;
@@ -60,9 +62,8 @@ public final class PlanweekActivity extends SessionActivity {
     model = new ViewModelProvider(this).get(ScreenModel.class);
     searchHandler = new Handler(Looper.getMainLooper());
     LinearLayout root = findViewById(R.id.screen_actions);
-    MaterialButton auto=Ui.button(this,"Bếp xếp thực đơn",()->startActivity(new Intent(this,RandomPlanActivity.class)));
-    auto.setIconResource(R.drawable.ic_plan);LinearLayout.LayoutParams autoParams=Ui.match();autoParams.setMargins(Ui.dp(this,16),0,Ui.dp(this,16),Ui.dp(this,4));root.addView(auto,autoParams);
     MaterialToolbar toolbar = findViewById(R.id.toolbar);
+    toolbar.getMenu().add("Bếp xếp thực đơn").setOnMenuItemClickListener(item->{startActivity(new Intent(this,RandomPlanActivity.class));return true;});
     toolbar.setTitle(extraTitle());
     toolbar.setNavigationIcon(R.drawable.ic_back);
     toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
@@ -101,17 +102,16 @@ public final class PlanweekActivity extends SessionActivity {
           .setShowAsActionFlags(android.view.MenuItem.SHOW_AS_ACTION_IF_ROOM)
           .setOnMenuItemClickListener(
               item -> {
-                DayPlanActivity.open(PlanweekActivity.this, LocalDate.now().toString(), "LUNCH");
+                DayPlanActivity.open(PlanweekActivity.this, model.calendarDay==null?LocalDate.now().toString():model.calendarDay, "LUNCH");
                 return true;
               });
       LinearLayout weeks = Ui.row(PlanweekActivity.this);
-      weeks.addView(
-          Ui.outline(PlanweekActivity.this, "‹ Tuần trước", () -> week(-7)),
-          new LinearLayout.LayoutParams(0, -2, 1));
-      weeks.addView(
-          Ui.outline(PlanweekActivity.this, "Tuần sau ›", () -> week(7)),
-          new LinearLayout.LayoutParams(0, -2, 1));
-      root.addView(weeks);
+       android.widget.ImageButton previousWeek=new android.widget.ImageButton(this);previousWeek.setImageResource(R.drawable.ic_back);previousWeek.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.color(this,R.color.green)));previousWeek.setBackgroundColor(android.graphics.Color.TRANSPARENT);previousWeek.setPadding(Ui.dp(this,12),Ui.dp(this,12),Ui.dp(this,12),Ui.dp(this,12));previousWeek.setContentDescription("Tuần trước");previousWeek.setOnClickListener(v->week(-7));
+       weeks.addView(previousWeek,new LinearLayout.LayoutParams(Ui.dp(this,48),Ui.dp(this,48)));
+       weekLabel=Ui.text(this,"",14,true);weekLabel.setGravity(android.view.Gravity.CENTER);weeks.addView(weekLabel,new LinearLayout.LayoutParams(0,Ui.dp(this,48),1));
+       android.widget.ImageButton nextWeek=new android.widget.ImageButton(this);nextWeek.setImageResource(R.drawable.ic_next);nextWeek.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.color(this,R.color.green)));nextWeek.setBackgroundColor(android.graphics.Color.TRANSPARENT);nextWeek.setPadding(Ui.dp(this,12),Ui.dp(this,12),Ui.dp(this,12),Ui.dp(this,12));nextWeek.setContentDescription("Tuần sau");nextWeek.setOnClickListener(v->week(7));weeks.addView(nextWeek,new LinearLayout.LayoutParams(Ui.dp(this,48),Ui.dp(this,48)));
+       root.addView(weeks);
+       weekDays=Ui.row(this);root.addView(weekDays);
       toolbar
           .getMenu()
           .add("Gom danh sách mua")
@@ -179,6 +179,7 @@ public final class PlanweekActivity extends SessionActivity {
               searchHandler.postDelayed(() -> load(1), 350);
             }
           });
+      Ui.search(toolbar,search);
     }
     banner = findViewById(R.id.tvError);
     progress = findViewById(R.id.progressBar);
@@ -211,7 +212,7 @@ public final class PlanweekActivity extends SessionActivity {
     list.setPadding(0, 0, 0, Ui.dp(PlanweekActivity.this, 16));
     swipe.setOnRefreshListener(() -> load(1));
     more = findViewById(R.id.btnLoadMore);
-    more.setOnClickListener(v -> load(model.page + 1));
+    more.setVisibility(View.GONE);
     ActivityNavigation.bind(this, screen);
     observeData();
   }
@@ -344,6 +345,7 @@ public final class PlanweekActivity extends SessionActivity {
                     state.data.pagination == null ? 1 : state.data.pagination.totalPages;
               }
               renderItems();
+              if(!state.loading&&state.error==null&&model.page<model.totalPages)load(model.page+1);
             });
     if (call != null) model.run("list", call);
   }
@@ -378,7 +380,7 @@ public final class PlanweekActivity extends SessionActivity {
     empty.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
     if (rows.isEmpty()) empty.setText(emptyText());
     boolean special = (false);
-    more.setVisibility(!special && model.page < model.totalPages ? View.VISIBLE : View.GONE);
+    more.setVisibility(View.GONE);
   }
 
   private String emptyText() {
@@ -416,88 +418,29 @@ public final class PlanweekActivity extends SessionActivity {
   }
 
   private void renderPlans(List<Row> rows) {
-    rows.add(
-        new Row("week", "Tuần của bạn", Formats.date(model.from) + " → " + Formats.date(model.to))
-            .action(
-                "Gom nguyên liệu cần mua",
-                () -> {
-                  JsonObject command = new JsonObject();
-                  command.addProperty("from", model.from);
-                  command.addProperty("to", model.to);
-                  perform(api().planShopping(command), "Đã đồng bộ nhu cầu mua của tuần");
-                }));
-    String[] weekdays = {
-      "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy", "Chủ nhật"
-    };
-    for (int offset = 0; offset < 7; offset++) {
-      String day = LocalDate.parse(model.from).plusDays(offset).toString();
-      Plan draft = new Plan();
-      draft.plannedDate = day;
-      draft.meal = "DINNER";
-      draft.servings = 1;
-      rows.add(
-          new Row(
-                  "day:" + day,
-                  weekdays[offset] + (day.equals(LocalDate.now().toString()) ? " · Hôm nay" : ""),
-                  Formats.date(day))
-              .action(
-                  "Soạn nhiều món / nhiều bữa",
-                  () -> DayPlanActivity.open(PlanweekActivity.this, day, "LUNCH")));
-      List<Plan> plans = new ArrayList<>();
-      for (Object value : model.items) {
-        Plan item = (Plan) value;
-        if (day.equals(item.plannedDate)) plans.add(item);
-      }
-      plans.sort(
-          Comparator.comparingInt(
-              item ->
-                  java.util.Arrays.asList("BREAKFAST", "LUNCH", "DINNER", "SNACK")
-                      .indexOf(item.meal)));
-      String lastMeal = null;
-      for (Plan item : plans) {
-        if (!item.meal.equals(lastMeal)) {
-          lastMeal = item.meal;
-          String currentMeal = item.meal;
-          int count = 0;
-          for (Plan value : plans) if (currentMeal.equals(value.meal)) count++;
-          rows.add(
-              new Row(
-                      "meal:" + day + ":" + currentMeal,
-                      meal(currentMeal) + " · " + count + " món",
-                      null)
-                  .action(
-                      "Chọn nhiều món cho bữa này",
-                      () -> DayPlanActivity.open(PlanweekActivity.this, day, currentMeal)));
-        }
-        Row row =
-            new Row(
-                    "plan:" + item.id,
-                    item.recipeName,
-                    DishTypes.label(item.dishType)
-                        + " · "
-                        + item.servings
-                        + " phần cơ sở"
-                        + (item.note == null ? "" : "\n" + item.note))
-                .badge(
-                    item.cookingSessionId == null
-                        ? "Đã lên kế hoạch"
-                        : "Đã nấu · Đã giải phóng giữ chỗ");
-        if (item.recipeId != null)
-          row.action(
-              "Mở món / Nấu bữa này",
-              () -> RecipeDetailActivity.openPlan(PlanweekActivity.this, item));
-        row.action(
-                "Chỉnh cả bữa", () -> DayPlanActivity.open(PlanweekActivity.this, day, item.meal))
-            .action(
-                "Xóa khỏi thực đơn",
-                () ->
-                    Ui.confirm(
-                        PlanweekActivity.this,
-                        "Xóa khỏi thực đơn?",
-                        item.recipeName,
-                        () -> perform(api().deletePlan(item.id), "Đã xóa khỏi thực đơn")));
-        rows.add(row);
-      }
+    if(model.calendarDay==null||model.calendarDay.compareTo(model.from)<0||model.calendarDay.compareTo(model.to)>0)
+      model.calendarDay=LocalDate.now().toString().compareTo(model.from)>=0&&LocalDate.now().toString().compareTo(model.to)<=0?LocalDate.now().toString():model.from;
+    weekLabel.setText(Formats.date(model.from)+" – "+Formats.date(model.to));weekDays.removeAllViews();
+    for(int offset=0;offset<7;offset++){
+      String day=LocalDate.parse(model.from).plusDays(offset).toString();int count=0;for(Object value:model.items)if(day.equals(((Plan)value).plannedDate))count++;
+      TextView cell=Ui.text(this,(offset==6?"CN":"T"+(offset+2))+"\n"+LocalDate.parse(day).getDayOfMonth()+(count>0?" •":""),14,true);
+      cell.setGravity(android.view.Gravity.CENTER);cell.setMinHeight(Ui.dp(this,56));cell.setContentDescription("Chọn ngày "+day);cell.setTag("calendar:"+day);
+      cell.setBackgroundColor(Ui.color(this,day.equals(model.calendarDay)?R.color.soft_green:R.color.surface));cell.setOnClickListener(v->{model.calendarDay=day;renderItems();});
+      weekDays.addView(cell,new LinearLayout.LayoutParams(0,Ui.dp(this,56),1));
+    }
+    String day=model.calendarDay;
+    rows.add(new Row("selected-day",Formats.date(day)+(day.equals(LocalDate.now().toString())?" · Hôm nay":""),"Chạm để soạn bữa").compact().tap(()->DayPlanActivity.open(this,day,"LUNCH")));
+    for(String code:new String[]{"BREAKFAST","LUNCH","DINNER","SNACK"}){
+      List<Plan> plans=new ArrayList<>();for(Object value:model.items){Plan item=(Plan)value;if(day.equals(item.plannedDate)&&code.equals(item.meal))plans.add(item);}
+      if(plans.isEmpty())continue;
+      rows.add(new Row("meal:"+day+code,meal(code)+" · "+plans.size()+" món",null).compact().tap(()->DayPlanActivity.open(this,day,code)));
+      for(Plan item:plans)rows.add(new Row("plan:"+item.id,item.recipeName,item.servings+" phần"+(item.cookingSessionId==null?"":" · Đã nấu")).compact().tap(()->{
+        new MaterialAlertDialogBuilder(this).setTitle(item.recipeName).setItems(new String[]{"Mở món / Nấu bữa này","Chỉnh cả bữa","Xóa khỏi thực đơn"},(dialog,index)->{
+          if(index==0&&item.recipeId!=null)RecipeDetailActivity.openPlan(this,item);
+          else if(index==1)DayPlanActivity.open(this,day,item.meal);
+          else if(index==2)Ui.confirm(this,"Xóa khỏi thực đơn?",item.recipeName,()->perform(api().deletePlan(item.id),"Đã xóa khỏi thực đơn"));
+        }).show();
+      }));
     }
   }
 
@@ -509,6 +452,8 @@ public final class PlanweekActivity extends SessionActivity {
   }
 
   private void week(int days) {
+    if (model.calendarDay != null)
+      model.calendarDay = LocalDate.parse(model.calendarDay).plusDays(days).toString();
     model.from = LocalDate.parse(model.from).plusDays(days).toString();
     model.to = LocalDate.parse(model.to).plusDays(days).toString();
     load(1);

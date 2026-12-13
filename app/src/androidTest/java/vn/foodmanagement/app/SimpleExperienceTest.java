@@ -160,7 +160,7 @@ public class SimpleExperienceTest {
                 protected boolean matchesSafely(View view){return view instanceof androidx.recyclerview.widget.RecyclerView;}public void describeTo(org.hamcrest.Description d){d.appendText("planner list");}
             });assertNotNull(list);list.scrollBy(0,Ui.dp(app,900));});
             instrumentation.waitForIdleSync();screenshot("planner-filters-scrolled-away");
-            onView(withHint("Tìm món để chọn nhiều món")).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist());
+            onView(allOf(withHint("Tìm món để chọn nhiều món"),isDisplayed())).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist());
         }
     }
     @Test public void expiryStepperUsesDaysAndSavesDate()throws Exception{
@@ -177,6 +177,41 @@ public class SimpleExperienceTest {
             SystemClock.sleep(500);
         }
         List<Ingredient> stock=ok(api.fridge(null,null)).values();assertEquals(1,stock.size());assertEquals(java.time.LocalDate.now().plusDays(1).toString(),stock.get(0).expiresAt);
+    }
+    @Test public void cookingWithoutStockStillRecordsSession()throws Exception{
+        Recipe recipe=ok(api.recipe(Long.parseLong(args.getString("recipeId")),1)).recipe;
+        assertTrue(ok(api.fridge(null,null)).values().isEmpty());
+        try(ActivityScenario<RecordCookingActivity> scenario=ActivityScenario.launch(new Intent(app,RecordCookingActivity.class).putExtra("value",new com.google.gson.Gson().toJson(recipe)))){
+            onView(isRoot()).perform(waitFor(withHint("Số phần cơ sở")));screenshot("cook-with-missing-stock");
+            onView(withText("Xác nhận đã nấu")).perform(scrollTo(),click());
+            int count=0;for(int index=0;index<40&&count==0;index++){count=ok(api.history(null,1,100)).values().size();if(count==0)SystemClock.sleep(100);}
+            assertEquals(1,count);
+        }
+        assertTrue(ok(api.fridge(null,null)).values().isEmpty());
+    }
+    @Test public void compactMealsAndWeekCalendar()throws Exception{
+        try(ActivityScenario<MealsActivity> scenario=ActivityScenario.launch(MealsActivity.class)){
+            onView(isRoot()).perform(waitFor(withContentDescription("Chọn kiểu món")));
+            onView(withContentDescription("Tìm kiếm")).check(matches(isDisplayed()));
+            onView(allOf(withHint("Tìm theo tên"),isDisplayed())).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist());
+            onView(allOf(withText("Tải thêm"),isDisplayed())).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist());
+            onView(withTagValue(is("all"))).check(matches(isAssignableFrom(com.google.android.material.checkbox.MaterialCheckBox.class)));
+            screenshot("meals-compact-icon-search");
+        }
+        long recipeId=Long.parseLong(args.getString("recipeId"));LocalDate today=LocalDate.now(),other=today.with(java.time.DayOfWeek.MONDAY);if(other.equals(today))other=other.plusDays(1);
+        ok(api.addPlan(body("recipeId",recipeId,"plannedDate",today.toString(),"meal","LUNCH","servings",2)));
+        ok(api.addPlan(body("recipeId",recipeId,"plannedDate",other.toString(),"meal","DINNER","servings",1)));
+        try(ActivityScenario<PlanweekActivity> scenario=ActivityScenario.launch(PlanweekActivity.class)){
+            onView(isRoot()).perform(waitFor(withText("2 phần")));
+            onView(withContentDescription("Chọn ngày "+other)).perform(click());
+            onView(withText("1 phần")).check(matches(isDisplayed()));
+            onView(allOf(withText("2 phần"),isDisplayed())).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist());
+            onView(withContentDescription("Tuần sau")).perform(click());
+            onView(isRoot()).perform(waitFor(withContentDescription("Chọn ngày "+today.with(java.time.DayOfWeek.MONDAY).plusDays(7))));
+            onView(withContentDescription("Tuần trước")).perform(click());
+            onView(isRoot()).perform(waitFor(withText("1 phần")));
+            screenshot("week-calendar-selected-day");
+        }
     }
     private void waitAdapterCount(ActivityScenario<FridgeActivity> scenario,int count){
         int[] value={-1};for(int i=0;i<60&&value[0]!=count;i++){instrumentation.waitForIdleSync();scenario.onActivity(activity->value[0]=((androidx.recyclerview.widget.RecyclerView)activity.findViewById(R.id.rvItems)).getAdapter().getItemCount());if(value[0]!=count)SystemClock.sleep(100);}assertEquals(count,value[0]);

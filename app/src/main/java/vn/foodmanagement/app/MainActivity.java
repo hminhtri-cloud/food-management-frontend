@@ -389,19 +389,9 @@ public final class MainActivity extends SessionActivity {
                     + (Boolean.FALSE.equals(recipe.matchesPreferences)
                         ? "\n⚠ Có nguyên liệu trùng danh sách kiêng / dị ứng"
                         : ""))
-            .image(client.imageUrl(recipe.imageUrl))
-            .badge(
-                recipe.shouldCookSoon
-                    ? "Ưu tiên dùng đồ sắp hết hạn"
-                    : recipe.canCook ? "Có thể nấu" : "Khám phá món mới")
+            .compact()
             .warning(recipe.shouldCookSoon)
-            .tap(() -> openRecipe(recipe))
-            .action(
-                recipe.isFavorite ? "♥ Bỏ yêu thích" : "♡ Lưu yêu thích",
-                () ->
-                    perform(
-                        recipe.isFavorite ? api().unfavorite(recipe.id) : api().favorite(recipe.id),
-                        "Đã cập nhật yêu thích"));
+            .tap(() -> openRecipe(recipe));
     if (Boolean.FALSE.equals(recipe.matchesPreferences)) row.danger();
     return row;
   }
@@ -611,7 +601,7 @@ public final class MainActivity extends SessionActivity {
                 .compact().tap(() -> ScreenNavigation.open(MainActivity.this, "fridge")));
       }
       rows.add(new Row("auto-plan","Để Bếp xếp bữa ăn","Chọn số ngày và bữa, Bếp lo danh sách cần mua.")
-          .action("Lên thực đơn tự động",()->startActivity(new Intent(this,RandomPlanActivity.class))));
+          .compact().tap(()->startActivity(new Intent(this,RandomPlanActivity.class))));
       Page<Recipe> suggestions = cached("suggestions");
       if (suggestions != null) {
         rows.add(

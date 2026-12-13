@@ -19,7 +19,7 @@ public class AiContractsTest {
     @Test public void matchedDraftDefaultsUnitWithoutInventingQuantity(){
         RecognitionItem item=new Gson().fromJson("{\"ingredientId\":1,\"defaultUnit\":\"kg\",\"quantity\":null}",RecognitionItem.class);
         AiScanModel.Draft draft=new AiScanModel.Draft(item);
-        assertTrue(draft.selected);assertEquals("",draft.quantity);assertEquals("kg",draft.effectiveUnit());
+        assertFalse(draft.selected);assertEquals("",draft.quantity);assertEquals("kg",draft.effectiveUnit());
         draft.unit="  ";assertEquals("kg",draft.effectiveUnit());
         draft.unit=" g ";assertEquals("g",draft.effectiveUnit());
     }

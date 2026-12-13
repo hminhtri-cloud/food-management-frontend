@@ -86,7 +86,7 @@ public class ApiJourneyTest {
             onView(isRoot()).perform(waitFor(withText(containsString("0.5 kg"))));
             screenshot("fridge");
             String recipeName=ok(api.recipe(recipeId,1)).recipe.name;
-            onView(withId(R.id.nav_recipes)).perform(click());onView(allOf(withHint("Tìm theo tên"),isDisplayed())).perform(replaceText(recipeName),closeSoftKeyboard());
+            onView(withId(R.id.nav_recipes)).perform(click());onView(withContentDescription("Tìm kiếm")).perform(click());onView(withId(androidx.appcompat.R.id.search_src_text)).perform(replaceText(recipeName),closeSoftKeyboard());
             onView(isRoot()).perform(new ViewAction(){public Matcher<View> getConstraints(){return isRoot();}public String getDescription(){return "Allow the 350 ms catalog search debounce to issue its request";}public void perform(UiController controller,View root){controller.loopMainThreadForAtLeast(500);}});
             onView(isRoot()).perform(new ViewAction(){public Matcher<View> getConstraints(){return isRoot();}public String getDescription(){return "Wait for catalog HTTP result";}public void perform(UiController controller,View root){long until=System.currentTimeMillis()+15000;do{View progress=root.findViewById(R.id.progressBar);if(progress!=null&&progress.getVisibility()==View.GONE)return;controller.loopMainThreadForAtLeast(50);}while(System.currentTimeMillis()<until);throw new AssertionError("Catalog is still loading");}});
             Matcher<View> selectedRecipe=allOf(withText(recipeName),isDisplayed(),not(isAssignableFrom(android.widget.EditText.class)));
@@ -170,7 +170,7 @@ public class ApiJourneyTest {
         Plan plan=ok(api.addPlan(body("recipeId",recipeId,"plannedDate",LocalDate.now().toString(),"meal","LUNCH","servings",2))).plan;
         try{
             try(ActivityScenario<ExpiryReminderActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,ExpiryReminderActivity.class))){onView(isRoot()).perform(waitFor(withText(containsString("Sắp hết hạn"))));onView(isRoot()).perform(reveal(withText("Sửa số lượng / hạn dùng")));onView(withText("Sửa số lượng / hạn dùng")).check(matches(isDisplayed()));screenshot("reminders");}
-            try(ActivityScenario<PlanweekActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,PlanweekActivity.class))){onView(isRoot()).perform(reveal(withText("Mở món / Nấu bữa này")));onView(withText("Mở món / Nấu bữa này")).perform(click());onView(isRoot()).perform(waitFor(withText("2 phần cơ sở")));screenshot("planned-recipe");}
+             try(ActivityScenario<PlanweekActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,PlanweekActivity.class))){onView(isRoot()).perform(waitFor(withText(ok(api.recipe(recipeId,1)).recipe.name)));onView(withText(ok(api.recipe(recipeId,1)).recipe.name)).perform(click());onView(withText("Mở món / Nấu bữa này")).perform(click());onView(isRoot()).perform(waitFor(withText("2 phần cơ sở")));screenshot("planned-recipe");}
         }finally{api.deletePlan(plan.id).execute();api.deleteFridge(batch.id).execute();}
     }
     @Test public void editingMyReviewLoadsSavedStarsAndComment()throws Exception{
@@ -178,7 +178,7 @@ public class ApiJourneyTest {
         try(ActivityScenario<RecipeDetailActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,RecipeDetailActivity.class).putExtra("id",recipeId))){
             onView(isRoot()).perform(waitFor(withText("Nguyên liệu")));
             screenshot("review-before-scroll");
-            onView(withText("Viết / sửa đánh giá của tôi")).perform(scrollTo());
+            onView(withContentDescription("More options")).perform(click());
             onView(isRoot()).perform(waitFor(withText("Viết / sửa đánh giá của tôi")));
             screenshot("review-before-click");
             onView(withText("Viết / sửa đánh giá của tôi")).perform(click());
@@ -190,9 +190,9 @@ public class ApiJourneyTest {
     @Test public void wholeDayComposerKeepsFourLunchAndThreeDinnerDishesAcrossRotation()throws Exception{
         ApiService api=login(false);String day=LocalDate.now().plusDays(14).toString();String[] names=new com.google.gson.Gson().fromJson(args.getString("plannerRecipeNames"),String[].class);
         try(ActivityScenario<DayPlanActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,DayPlanActivity.class).putExtra("day",day).putExtra("meal","LUNCH"))){
-            onView(withHint("Tìm món để chọn nhiều món")).perform(replaceText("kiểm thử "+args.getString("namespace").substring(args.getString("namespace").length()-8)),closeSoftKeyboard());
+            onView(withContentDescription("Tìm kiếm")).perform(click());onView(withId(androidx.appcompat.R.id.search_src_text)).perform(replaceText("kiểm thử "+args.getString("namespace").substring(args.getString("namespace").length()-8)),closeSoftKeyboard());
             for(int index=0;index<4;index++)chooseDish(names[index],"Bữa trưa");
-            onView(withText("Lọc món")).perform(click());plannerTop();onView(withTagValue(is("SOUP"))).perform(scrollTo(),click());onView(isRoot()).perform(reveal(withContentDescription("Chọn "+names[2]+" cho Bữa trưa")));onView(withContentDescription("Chọn "+names[2]+" cho Bữa trưa")).check(matches(isChecked()));
+            onView(withContentDescription("More options")).perform(click());onView(withText("Lọc món")).perform(click());plannerTop();onView(withTagValue(is("SOUP"))).perform(scrollTo(),click());onView(isRoot()).perform(reveal(withContentDescription("Chọn "+names[2]+" cho Bữa trưa")));onView(withContentDescription("Chọn "+names[2]+" cho Bữa trưa")).check(matches(isChecked()));
             plannerTop();onView(withTagValue(is("all"))).perform(scrollTo(),click());
             plannerTop();onView(withTagValue(is("meal:DINNER"))).perform(click());
             for(int index=0;index<3;index++)chooseDish(names[index],"Bữa tối");
@@ -208,7 +208,7 @@ public class ApiJourneyTest {
         Ingredient batch=ok(api.addFridge(body("ingredientId",ingredientId,"quantity",500,"unit","g","expiresAt",LocalDate.now().plusDays(30).toString()))).ingredient;
         String day=LocalDate.now().plusDays(15).toString(),name=ok(api.recipe(recipeId,1)).recipe.name;
         try(ActivityScenario<DayPlanActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,DayPlanActivity.class).putExtra("day",day).putExtra("meal","LUNCH"))){
-            onView(withHint("Tìm món để chọn nhiều món")).perform(replaceText(name),closeSoftKeyboard());onView(isRoot()).perform(waitFor(withText(containsString("Khớp 100%"))));chooseDish(name,"Bữa trưa");
+            onView(withContentDescription("Tìm kiếm")).perform(click());onView(withId(androidx.appcompat.R.id.search_src_text)).perform(replaceText(name),closeSoftKeyboard());onView(isRoot()).perform(waitFor(withText(containsString("Khớp 100%"))));chooseDish(name,"Bữa trưa");
             plannerTop();onView(withTagValue(is("meal:DINNER"))).perform(click());onView(isRoot()).perform(reveal(withText(containsString("Khớp 0%"))));screenshot("reservation-ranked");
             plannerTop();onView(withTagValue(is("meal:LUNCH"))).perform(click());chooseDish(name,"Bữa trưa");
             plannerTop();onView(withTagValue(is("meal:DINNER"))).perform(click());onView(isRoot()).perform(reveal(withText(containsString("Khớp 100%"))));chooseDish(name,"Bữa tối");onView(withTagValue(is("save-day"))).perform(click());
@@ -225,9 +225,9 @@ public class ApiJourneyTest {
     @Test public void cuisineTabsKeepSelectedDishesAcrossVietnameseAndInternational()throws Exception{
         ApiService api=login(false);String day=LocalDate.now().plusDays(20).toString(),vietnamese=ok(api.recipe(recipeId,1)).recipe.name,international=args.getString("internationalRecipeName"),suffix=args.getString("namespace").substring(args.getString("namespace").length()-8);
         try(ActivityScenario<DayPlanActivity> scenario=ActivityScenario.launch(new android.content.Intent(app,DayPlanActivity.class).putExtra("day",day).putExtra("meal","LUNCH"))){
-            onView(withHint("Tìm món để chọn nhiều món")).perform(replaceText("kiểm thử "+suffix),closeSoftKeyboard());chooseDish(vietnamese,"Bữa trưa");
-            onView(withText("Lọc món")).perform(click());plannerTop();onView(withTagValue(is("cuisine:INTERNATIONAL"))).perform(click());chooseDish(international,"Bữa trưa");screenshot("cuisine-international");
-            plannerTop();onView(withTagValue(is("cuisine:VIETNAMESE"))).perform(click());onView(isRoot()).perform(reveal(withContentDescription("Chọn "+vietnamese+" cho Bữa trưa")));onView(withContentDescription("Chọn "+vietnamese+" cho Bữa trưa")).check(matches(isChecked()));screenshot("cuisine-vietnamese");
+            onView(withContentDescription("Tìm kiếm")).perform(click());onView(withId(androidx.appcompat.R.id.search_src_text)).perform(replaceText("kiểm thử "+suffix),closeSoftKeyboard());chooseDish(vietnamese,"Bữa trưa");
+            onView(withContentDescription("More options")).perform(click());onView(withText("Lọc món")).perform(click());plannerTop();onView(withContentDescription("Chọn kiểu món")).perform(click());onView(withText("Món nước ngoài")).perform(click());chooseDish(international,"Bữa trưa");screenshot("cuisine-international");
+            plannerTop();onView(withContentDescription("Chọn kiểu món")).perform(click());onView(withText("Món Việt")).perform(click());onView(isRoot()).perform(reveal(withContentDescription("Chọn "+vietnamese+" cho Bữa trưa")));onView(withContentDescription("Chọn "+vietnamese+" cho Bữa trưa")).check(matches(isChecked()));screenshot("cuisine-vietnamese");
             onView(withTagValue(is("save-day"))).perform(click());boolean saved=false;for(int i=0;i<40&&!saved;i++){saved=ok(api.dayPlan(day)).plans.size()==2;if(!saved)android.os.SystemClock.sleep(100);}assertTrue(saved);
         }
         DayPlan saved=ok(api.dayPlan(day));assertTrue(saved.plans.stream().anyMatch(p->p.recipeId==recipeId));assertTrue(saved.plans.stream().anyMatch(p->p.recipeId==Long.parseLong(args.getString("internationalRecipe"))));JsonObject clear=body("date",day,"revision",saved.revision);clear.add("plans",new JsonArray());ok(api.saveDayPlan(clear));
