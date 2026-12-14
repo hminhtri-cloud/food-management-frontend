@@ -232,14 +232,6 @@ public final class DayPlanActivity extends SessionActivity {
     top.addView(dateButton, Ui.match());
     LinearLayout advanced=Ui.column(this);advanced.setVisibility(View.GONE);
     bar.getMenu().add("Lọc món").setShowAsActionFlags(android.view.MenuItem.SHOW_AS_ACTION_IF_ROOM).setOnMenuItemClickListener(item->{advanced.setVisibility(advanced.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);if(plannerList!=null)plannerList.scrollToPosition(0);return true;});
-    advanced.addView(
-        Ui.cuisineTabs(
-            this,
-            model.cuisine,
-            cuisine -> {
-              model.cuisine = cuisine;
-              loadCatalog(true);
-            }));
     LinearLayout meals = Ui.row(this);
     String[] labels = {"Sáng", "Trưa", "Tối", "Phụ"};
     for (int i = 0; i < MEALS.length; i++) {
@@ -373,7 +365,7 @@ public final class DayPlanActivity extends SessionActivity {
     JsonObject command = draftCommand();
     command.addProperty("meal", model.meal);
     command.addProperty("search", model.query);
-    command.addProperty("cuisine", model.cuisine);
+    command.addProperty("cuisine", "ALL");
     command.addProperty("sort",model.sort);
     if (model.dishType != null) command.addProperty("dishType", model.dishType);
     command.addProperty("page", model.page);

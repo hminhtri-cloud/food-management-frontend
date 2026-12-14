@@ -62,7 +62,7 @@ public class SimpleExperienceTest {
             final String[] firstFruit={null};scenario.onActivity(activity->{View list=activity.findViewById(R.id.rvItems);for(Ingredient item:catalog){if("FRUIT".equals(item.displayGroup)&&find(list,withText(item.name))!=null){firstFruit[0]=item.name;break;}}});assertNotNull("A fruit row is visible",firstFruit[0]);
             String fruit=firstFruit[0];
             onView(isRoot()).perform(waitFor(withText(fruit)));onView(withText(fruit)).perform(click());
-            onView(withText("Bỏ khỏi tủ")).perform(click());onView(withText("Đã dùng hết")).perform(click());
+            onView(withText("Không còn trong tủ")).perform(click());onView(withText("Đã dùng")).perform(click());
             waitAdapterCount(scenario,11);
             assertEquals(39,ok(api.fridge(null,null)).values().size());
             scenario.recreate();waitAdapterCount(scenario,11);screenshot("simple-fridge-fruit");
@@ -200,7 +200,8 @@ public class SimpleExperienceTest {
     }
     @Test public void compactMealsAndWeekCalendar()throws Exception{
         try(ActivityScenario<MealsActivity> scenario=ActivityScenario.launch(MealsActivity.class)){
-            onView(isRoot()).perform(waitFor(withContentDescription("Chọn kiểu món")));
+            onView(isRoot()).perform(waitFor(withTagValue(is("all"))));
+            onView(withContentDescription("Chọn kiểu món")).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist());
             onView(withContentDescription("Tìm kiếm")).check(matches(isDisplayed()));
             onView(allOf(withHint("Tìm theo tên"),isDisplayed())).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist());
             onView(allOf(withText("Tải thêm"),isDisplayed())).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist());
@@ -220,6 +221,37 @@ public class SimpleExperienceTest {
             onView(withContentDescription("Tuần trước")).perform(click());
             onView(isRoot()).perform(waitFor(withText("1 phần")));
             screenshot("week-calendar-selected-day");
+        }
+    }
+    @Test public void clearCurrentGroupPreservesMeatAndRequiresConfirmation()throws Exception{
+        List<Ingredient> catalog=ok(api.ingredients(null)).values();
+        Ingredient fruit=catalog.stream().filter(i->"FRUIT".equals(i.displayGroup)).findFirst().get(),meat=catalog.stream().filter(i->"MEAT".equals(i.displayGroup)).findFirst().get();
+        ok(api.addFridge(body("ingredientId",fruit.id,"quantity",2)));ok(api.addFridge(body("ingredientId",meat.id,"quantity",3)));
+        try(ActivityScenario<FridgeActivity> scenario=ActivityScenario.launch(FridgeActivity.class)){
+            waitAdapterCount(scenario,2);onView(withText("Trái cây")).perform(click());waitAdapterCount(scenario,1);
+            onView(withText("Dọn nhóm Trái cây")).perform(click());
+            onView(withHint("Gõ XÓA để xác nhận")).perform(replaceText("XÓA"),closeSoftKeyboard());
+            screenshot("clear-fruit-confirmation");onView(withText("Xóa các lô này")).perform(click());waitAdapterCount(scenario,0);
+            List<Ingredient> left=ok(api.fridge(null,null)).values();assertEquals(1,left.size());assertEquals(meat.id,left.get(0).ingredientKey());assertEquals(3d,left.get(0).quantity,0);
+        }
+    }
+    @Test public void recipeBackReturnsToMealsWithoutLocaleSelectors()throws Exception{
+        Recipe r=ok(api.recipe(Long.parseLong(args.getString("recipeId")),1)).recipe;
+        try(ActivityScenario<MealsActivity> scenario=ActivityScenario.launch(MealsActivity.class)){
+            onView(withContentDescription("Tìm kiếm")).perform(click());
+            onView(withId(androidx.appcompat.R.id.search_src_text)).perform(replaceText(r.name),closeSoftKeyboard());
+            // The search is debounced; an old row can still be visible while
+            // its adapter rejects taps during the incoming refresh.
+            onView(isRoot()).perform(new androidx.test.espresso.ViewAction(){
+                public Matcher<View> getConstraints(){return isRoot();}
+                public String getDescription(){return "Allow search debounce to dispatch";}
+                public void perform(androidx.test.espresso.UiController c,View root){c.loopMainThreadForAtLeast(600);}
+            });
+            Matcher<View> row=allOf(withText(r.name),isDescendantOfA(withId(R.id.rvItems)),isDisplayed());
+            onView(isRoot()).perform(waitFor(row));onView(row).perform(click());
+            onView(isRoot()).perform(waitFor(withText("Nguyên liệu")));onView(withContentDescription("Quay lại")).check(matches(isDisplayed()));screenshot("recipe-back");
+            onView(withContentDescription("Quay lại")).perform(click());onView(isRoot()).perform(waitFor(row));
+            onView(withContentDescription("Chọn kiểu món")).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist());
         }
     }
     private void waitAdapterCount(ActivityScenario<FridgeActivity> scenario,int count){

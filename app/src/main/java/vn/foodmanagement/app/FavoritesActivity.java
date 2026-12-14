@@ -99,14 +99,7 @@ public final class FavoritesActivity extends SessionActivity {
                 return true;
               });
     {
-      root.addView(
-          Ui.cuisineTabs(
-              FavoritesActivity.this,
-              model.cuisine,
-              cuisine -> {
-                model.cuisine = cuisine;
-                load(1);
-              }));
+      model.cuisine="ALL";
       dishTypeButton =
           Ui.outline(
               FavoritesActivity.this,
@@ -372,7 +365,6 @@ public final class FavoritesActivity extends SessionActivity {
                 recipe.name,
                 DishTypes.label(recipe.dishType)
                     + " · "
-                    + (recipe.regionName == null ? "" : recipe.regionName + " · ")
                     + "Khớp "
                     + recipe.matchPercentage
                     + "% theo loại nguyên liệu\n"
@@ -456,26 +448,6 @@ public final class FavoritesActivity extends SessionActivity {
     MaterialCheckBox all = new MaterialCheckBox(FavoritesActivity.this);
     all.setText("Xem toàn bộ công thức (không loại theo khẩu vị)");
     all.setChecked(model.mode.equals("all"));
-    body.addView(Ui.outline(FavoritesActivity.this, "Chọn vùng miền", () -> regionFilter()));
-    body.addView(
-        Ui.text(
-            FavoritesActivity.this,
-            model.regionIds.isEmpty()
-                ? (model.useDefaultRegion
-                    ? "Dùng vùng mặc định trong khẩu vị"
-                    : "Đang chọn tất cả vùng")
-                : "Đã chọn " + model.regionIds.size() + " vùng",
-            13,
-            false));
-    body.addView(
-        Ui.outline(
-            FavoritesActivity.this,
-            "Dùng vùng mặc định trong khẩu vị",
-            () -> {
-              model.regionIds.clear();
-              model.useDefaultRegion = true;
-              load(1);
-            }));
     androidx.appcompat.app.AlertDialog dialog =
         new MaterialAlertDialogBuilder(FavoritesActivity.this)
             .setTitle("Tùy chỉnh món ăn")

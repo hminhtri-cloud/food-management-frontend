@@ -36,6 +36,7 @@ public final class FridgeActivity extends SessionActivity {
   private ProgressBar progress;
   private TextView banner, empty;
   private MaterialButton retry, more, dishTypeButton;
+  private MaterialButton clearButton;
   private SwipeRefreshLayout swipe;
   private Handler searchHandler;
 
@@ -88,6 +89,8 @@ public final class FridgeActivity extends SessionActivity {
               return true;
             });
     addGroupChips(root);
+    clearButton=Ui.outline(this,"Dọn hết tủ lạnh",this::clearVisible);
+    root.addView(clearButton,Ui.match());
     toolbar.getMenu().add("Nhập tay").setOnMenuItemClickListener(item->{FormNavigator.open(this,"fridge",null);return true;});
     toolbar.getMenu().add("Gạo, gia vị có sẵn").setOnMenuItemClickListener(item->{pantrySettings();return true;});
     if ((!client.session.admin()))
@@ -197,6 +200,7 @@ public final class FridgeActivity extends SessionActivity {
               }
               if (result.data != null && model.mutationHandled != result.version) {
                 model.mutationHandled = result.version;
+                model.removalKeys.clear();model.removalBodies.clear();
                 Toast.makeText(FridgeActivity.this, model.mutationMessage, Toast.LENGTH_SHORT)
                     .show();
                 if (result.data.warnings != null && !result.data.warnings.isEmpty())
@@ -379,11 +383,7 @@ public final class FridgeActivity extends SessionActivity {
       {
         Ingredient item = (Ingredient) value;
         {
-          if(item.quantity==null||item.quantity<=0)continue;
-          if(!"ALL".equals(model.ingredientGroup)&&!model.ingredientGroup.equals(groupOf(item)))continue;
-          if (item.name != null
-              && !searchKey(item.name).contains(searchKey(model.query)))
-            continue;
+          if(!FridgeSelection.includes(item,model.ingredientGroup,model.query))continue;
           String status =
               "EXPIRED".equals(item.expiryStatus)
                   ? "Đã hết hạn"
@@ -400,6 +400,27 @@ public final class FridgeActivity extends SessionActivity {
       }
     }
     rows(rows);
+    if(clearButton!=null){clearButton.setText(clearTitle());clearButton.setEnabled(!rows.isEmpty());}
+  }
+  private String clearTitle(){return "ALL".equals(model.ingredientGroup)?"Dọn hết tủ lạnh":"Dọn nhóm "+FridgeSelection.label(model.ingredientGroup);}
+  private void clearVisible(){
+    com.google.gson.JsonArray selected=new com.google.gson.JsonArray();
+    for(Object value:model.items){Ingredient item=(Ingredient)value;if(!FridgeSelection.includes(item,model.ingredientGroup,model.query))continue;
+      com.google.gson.JsonObject row=new com.google.gson.JsonObject();row.addProperty("id",item.id);row.addProperty("quantity",item.quantity);row.addProperty("unit",item.unit);
+      if(item.expiresAt==null)row.add("expiresAt",com.google.gson.JsonNull.INSTANCE);else row.addProperty("expiresAt",item.expiresAt);
+      selected.add(row);
+    }
+    if(selected.size()==0){Ui.info(this,"Không có nguyên liệu","Phạm vi đang xem không có lô để dọn.");return;}
+    String scope=FridgeSelection.label(model.ingredientGroup),query=model.query;
+    com.google.gson.JsonObject command=new com.google.gson.JsonObject();command.add("items",selected);
+    LinearLayout body=Ui.column(this);body.setPadding(Ui.dp(this,20),0,Ui.dp(this,20),0);
+    body.addView(Ui.text(this,"Xóa "+selected.size()+" lô đang hiển thị · "+scope+(query.isEmpty()?"":" · Tìm: "+query)+". Nhóm khác, lô bị bộ lọc ẩn và lô mới thêm được giữ nguyên. Không xóa lịch nấu, thực đơn hoặc tủ chung.",14,false));
+    Ui.Field confirmation=Ui.field(body,"Gõ XÓA để xác nhận",android.text.InputType.TYPE_CLASS_TEXT);
+    androidx.appcompat.app.AlertDialog dialog=new MaterialAlertDialogBuilder(this).setTitle(clearTitle()).setView(body).setNegativeButton("Giữ lại",null).setPositiveButton("Xóa các lô này",null).create();
+    dialog.setOnShowListener(ignored->dialog.getButton(-1).setOnClickListener(v->{
+      if(!"XÓA".equals(confirmation.value())){confirmation.layout.setError("Gõ XÓA để xác nhận.");return;}
+      dialog.dismiss();perform(api().clearFridge(command),"Đã dọn các lô đã xác nhận");
+    }));dialog.show();
   }
   private String searchKey(String value){return java.text.Normalizer.normalize(value==null?"":value,java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+","").replace('đ','d').replace('Đ','D').toLowerCase(Locale.ROOT);}
   private void pantrySettings(){
@@ -435,13 +456,15 @@ public final class FridgeActivity extends SessionActivity {
     scroll.addView(chips);root.addView(scroll);
   }
   private void ingredientActions(Ingredient item){
-    String[] actions=item.selectionTip==null?new String[]{"Sửa lượng hoặc hạn dùng","Đã dùng một phần","Bỏ khỏi tủ"}:new String[]{"Sửa lượng hoặc hạn dùng","Đã dùng một phần","Bỏ khỏi tủ","Mẹo chọn khi mua"};
+    String[] actions=item.selectionTip==null?new String[]{"Sửa lượng hoặc hạn dùng","Đã dùng một phần","Không còn trong tủ"}:new String[]{"Sửa lượng hoặc hạn dùng","Đã dùng một phần","Không còn trong tủ","Mẹo chọn khi mua"};
     new MaterialAlertDialogBuilder(this).setTitle(item.name+" · "+amount(item)).setItems(actions,(d,index)->{
       if(index==0)edit("fridge",item);
       else if(index==1)edit("adjust",item);
       else if(index==3)Ui.info(this,"Mẹo chọn "+item.name,item.selectionTip);
-      else new MaterialAlertDialogBuilder(this).setTitle("Bỏ "+item.name+" khỏi tủ?").setItems(new String[]{"Đã dùng hết","Bỏ đi"},(choice,reason)->{
-        com.google.gson.JsonObject body=new com.google.gson.JsonObject();body.addProperty("quantity",item.quantity);body.addProperty("reason",reason==0?"USED":"OTHER");
+      else new MaterialAlertDialogBuilder(this).setTitle("Không còn "+item.name+" trong tủ").setItems(new String[]{"Đã dùng","Hết hạn","Bị hỏng","Bỏ khỏi tủ / lý do khác"},(choice,reason)->{
+        com.google.gson.JsonObject body=new com.google.gson.JsonObject();body.addProperty("quantity",item.quantity);body.addProperty("reason",new String[]{"USED","EXPIRED","SPOILED","OTHER"}[reason]);
+        String previous=model.removalBodies.putIfAbsent(item.id,body.toString());
+        if(previous!=null&&!previous.equals(body.toString())){Ui.info(this,"Cần kiểm tra kết quả","Lần gửi trước chưa rõ kết quả. Giữ nguyên lý do/lượng để thử lại hoặc tải lại tủ trước khi đổi.");return;}
         String key=model.removalKeys.computeIfAbsent(item.id,ignored->java.util.UUID.randomUUID().toString());
         perform(api().adjust(item.id,key,body),"Đã bỏ khỏi tủ");
       }).setNegativeButton("Giữ lại",null).show();

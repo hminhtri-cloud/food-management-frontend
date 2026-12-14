@@ -110,14 +110,7 @@ public final class MealsActivity extends SessionActivity {
                 return true;
               });
     {
-      root.addView(
-          Ui.cuisineTabs(
-              MealsActivity.this,
-              model.cuisine,
-              cuisine -> {
-                model.cuisine = cuisine;
-                load(1);
-              }));
+      model.cuisine="ALL";
       root.addView(Ui.typeChecks(this,model.dishType,value->{model.dishType=value;load(1);}));
       toolbar.getMenu().add("Sắp xếp").setOnMenuItemClickListener(v->{Ui.choose(this,"Sắp xếp món",new String[]{"Tên món","Hay nấu","Theo đồ trong tủ"},0,index->{
         model.sort=index==1?"frequent":"name";model.mode=index==2?"recommendations":"all";load(1);
@@ -470,26 +463,6 @@ public final class MealsActivity extends SessionActivity {
     all.setText("Xem toàn bộ công thức (không loại theo khẩu vị)");
     all.setChecked(model.mode.equals("all"));
     body.addView(all);
-    body.addView(Ui.outline(MealsActivity.this, "Chọn vùng miền", () -> regionFilter()));
-    body.addView(
-        Ui.text(
-            MealsActivity.this,
-            model.regionIds.isEmpty()
-                ? (model.useDefaultRegion
-                    ? "Dùng vùng mặc định trong khẩu vị"
-                    : "Đang chọn tất cả vùng")
-                : "Đã chọn " + model.regionIds.size() + " vùng",
-            13,
-            false));
-    body.addView(
-        Ui.outline(
-            MealsActivity.this,
-            "Dùng vùng mặc định trong khẩu vị",
-            () -> {
-              model.regionIds.clear();
-              model.useDefaultRegion = true;
-              load(1);
-            }));
     androidx.appcompat.app.AlertDialog dialog =
         new MaterialAlertDialogBuilder(MealsActivity.this)
             .setTitle("Tùy chỉnh món ăn")

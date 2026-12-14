@@ -176,30 +176,6 @@ public final class PreferencesActivity extends SessionActivity {
   }
 
   private void preferencesFields() {
-    body.addView(
-        Ui.outline(
-            this,
-            text("defaultRegion").isEmpty() ? "Chọn vùng mặc định" : text("defaultRegion"),
-            () ->
-                Pickers.show(
-                    this,
-                    "Vùng mặc định",
-                    q -> client.api().regions(),
-                    item -> item.name,
-                    item -> {
-                      model.fields.put("defaultRegion", item.name);
-                      render();
-                    })),
-        Ui.match());
-    body.addView(
-        Ui.outline(
-            this,
-            "Không đặt vùng mặc định",
-            () -> {
-              model.fields.put("defaultRegion", "");
-              render();
-            }),
-        Ui.match());
     field("excludedIngredients", "Nguyên liệu / nhóm không ăn", multi())
         .help("Các tên cách nhau bằng dấu phẩy; chọn từ danh mục để khớp chính xác.");
     field("allergies", "Nguyên liệu / nhóm dị ứng", multi());

@@ -1,5 +1,35 @@
 # Android completion — 11/12/2026
 
+## Android 1.3.1 + User Web — 14/12/2026
+
+- Đã sửa song song hai nền tảng; quy ước này ghi trong `AGENTS.md`.
+- Bỏ bộ chọn vùng miền/Việt–nước ngoài ở Món ngon, Yêu thích, Soạn ngày,
+  Khẩu vị. Request dùng ALL/all; Home cũng không ép VIETNAMESE.
+  Không xóa dữ liệu phân loại/Admin hoặc API tương thích cũ.
+- Chi tiết món có toolbar “Quay lại”, giữ back stack về danh sách đã tìm;
+  mở độc lập thì fallback Món ngon. Các màn con đã có toolbar back; Home không có.
+- **Không còn trong tủ** bắt chọn lý do, không mặc định đã ăn; retry giữ UUID/body.
+- **Dọn nhóm [đang xem]** chỉ xóa lô đang hiển thị theo nhóm/tìm kiếm/lọc hạn.
+  Tất cả mới dọn toàn tủ (nếu không lọc phụ). Xác nhận ghi số lô, tên nhóm,
+  yêu cầu gõ XÓA; snapshot endpoint `/api/fridge/clear` không xóa lô mới/đã đổi.
+- Kết quả cuối: **35/35 instrumentation emulator**, **42/42 unit**,
+  debug/release R8 build và lint pass; contract **110/118** khớp.
+  Local HTTP/PostgreSQL thật, Gemini test stub, không gọi AI trả phí.
+- Test đầu có selector trùng/search debounce, rồi rate limit khi chạy lặp DB;
+  đã sửa test và chạy lại toàn bộ 35 bài trên DB test riêng mới, không nới
+  rate limit production. `.emulator/navigation-full-instrumentation.txt`.
+- APK public debug 1.3.1/versionCode 5:
+  `../food-delivery-navigation-20261214/BepNha-1.3.1-public-debug.apk`;
+  SHA-256 `8c332acf96e4f7fe672c4d78f7965b022a79ac2bafd564b4cf829daab776af44`.
+  DEX đã kiểm hai HTTPS public, không có URL emulator. Debug-signed để cài thử,
+  không phải release phát hành; chưa có khóa chủ ứng dụng/điện thoại vật lý.
+- **Chưa kiểm tra API public mới hoặc deploy Web/Azure** vì SSH/HTTP/DNS timeout.
+  Không thay production/không reset dữ liệu; không coi bằng chứng cũ bên dưới
+  là bằng chứng bản này đã được public.
+- Ảnh emulator với tài khoản/fixture test:
+  [Back chi tiết món](docs/evidence/recipe-back-131.png),
+  [Xác nhận dọn đúng nhóm trái cây](docs/evidence/clear-group-131.png).
+
 ## Bằng chứng chat hai phía — 14/12/2026
 
 - Source `AiChatActivity.java:97–104`: user căn END, AI căn START, có nhãn

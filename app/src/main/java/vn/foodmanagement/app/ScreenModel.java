@@ -21,14 +21,15 @@ public final class ScreenModel extends RequestModel {
     public boolean closeOnSuccess;
     public String sort="expiry";
     public String dishType;
-    public String cuisine="VIETNAMESE";
+    public String cuisine="ALL";
     public String ingredientGroup="ALL";
     public String checkoutBody;
     public final java.util.Map<Long,String> removalKeys=new java.util.HashMap<>();
+    public final java.util.Map<Long,String> removalBodies=new java.util.HashMap<>();
     public long mutationHandled=-1,detailHandled=-1;
     public final TreeSet<Long> regionIds=new TreeSet<>();
     public String from=LocalDate.now().with(DayOfWeek.MONDAY).toString();
     public String to=LocalDate.now().with(DayOfWeek.SUNDAY).toString();
     public final List<Object> items=new ArrayList<>();
-    public String regions() { if(!"VIETNAMESE".equals(cuisine))return "all";if(regionIds.isEmpty())return useDefaultRegion?null:"all"; StringBuilder result=new StringBuilder();for(long id:regionIds){if(result.length()>0)result.append(',');result.append(id);}return result.toString(); }
+    public String regions() { return "all"; }
 }

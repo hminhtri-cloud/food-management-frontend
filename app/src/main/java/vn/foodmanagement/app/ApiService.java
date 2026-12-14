@@ -27,6 +27,7 @@ public interface ApiService {
     @GET("api/fridge") Call<Page<Ingredient>> fridge(@Query("categoryId") Long categoryId,@Query("expiryStatus") String status);
     @GET("api/fridge/summary") Call<Summary> summary();
     @POST("api/fridge") Call<Envelope> addFridge(@Body JsonObject body);
+    @POST("api/fridge/clear") Call<Envelope> clearFridge(@Body JsonObject body);
     @PUT("api/fridge/{id}") Call<Envelope> editFridge(@Path("id") long id,@Body JsonObject body);
     @DELETE("api/fridge/{id}") Call<Envelope> deleteFridge(@Path("id") long id);
     @POST("api/fridge/{id}/adjustments") Call<Envelope> adjust(@Path("id") long id,@Header("Idempotency-Key") String key,@Body JsonObject body);

@@ -319,7 +319,7 @@ public final class MainActivity extends SessionActivity {
     {
       single("summary", api().summary());
       single(
-          "suggestions", api().recommendationsByType("", "all", 1, null, null, "VIETNAMESE", 1, 4));
+          "suggestions", api().recommendationsByType("", "all", 1, null, null, "ALL", 1, 4));
     }
   }
 

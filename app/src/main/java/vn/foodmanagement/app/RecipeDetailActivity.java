@@ -152,6 +152,11 @@ public final class RecipeDetailActivity extends SessionActivity {
       scrollY = ((ScrollView) body.getParent().getParent()).getScrollY();
     root = Ui.screen(this, R.layout.activity_recipe_detail);
     MaterialToolbar bar = Ui.toolbar(this, recipe == null ? "Chi tiết món" : recipe.name, true);
+    bar.setNavigationContentDescription("Quay lại");
+    bar.setNavigationOnClickListener(v->{
+      if(isTaskRoot()){startActivity(new Intent(this,MealsActivity.class));finish();}
+      else getOnBackPressedDispatcher().onBackPressed();
+    });
     root.addView(bar);
     bar.getMenu()
         .add("Cập nhật")
@@ -202,7 +207,6 @@ public final class RecipeDetailActivity extends SessionActivity {
             this,
             vn.foodmanagement.app.DishTypes.label(recipe.dishType)
                 + " · "
-                + (recipe.regionName == null ? "" : recipe.regionName + " · ")
                 + "Khớp "
                 + recipe.matchPercentage
                 + "% theo loại nguyên liệu",
@@ -223,7 +227,6 @@ public final class RecipeDetailActivity extends SessionActivity {
                         : "Chưa đủ lượng hoặc cần kiểm tra độ chia của đơn vị lô",
             16,
             true));
-    body.addView(Ui.text(this, vn.foodmanagement.app.Cuisines.label(recipe.cuisine), 14, true));
     if (recipe.quantityNotes != null)
       body.addView(Ui.text(this, "Ghi chú nguồn: " + recipe.quantityNotes, 14, false));
     if (Boolean.FALSE.equals(recipe.matchesPreferences)) {

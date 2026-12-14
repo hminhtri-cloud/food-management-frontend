@@ -24,7 +24,7 @@ async function serve(){
   await pool.end();};
  try{
    const hash=await bcrypt.hash(password,4);
-    for(const name of ['compactFridgeHasFortyRowsCategoriesAndOneRemoval','petOpensChatAndCameraIsTheDefaultAddAction','randomWeekShowsShoppingAfterConfirmation','boughtEverythingMovesTheSnapshotOnlyOnce','vietnameseNameSurvivesRegistrationRecreation','chatHistorySurvivesCloseAndIsAccountScoped','shoppingCheckboxPersistsWithoutMovingStock','homeHasNoBackAndPlannerHeaderScrolls','expiryStepperUsesDaysAndSavesDate','cookingWithoutStockStillRecordsSession','compactMealsAndWeekCalendar']){
+     for(const name of ['clearCurrentGroupPreservesMeatAndRequiresConfirmation','recipeBackReturnsToMealsWithoutLocaleSelectors','compactFridgeHasFortyRowsCategoriesAndOneRemoval','petOpensChatAndCameraIsTheDefaultAddAction','randomWeekShowsShoppingAfterConfirmation','boughtEverythingMovesTheSnapshotOnlyOnce','vietnameseNameSurvivesRegistrationRecreation','chatHistorySurvivesCloseAndIsAccountScoped','shoppingCheckboxPersistsWithoutMovingStock','homeHasNoBackAndPlannerHeaderScrolls','expiryStepperUsesDaysAndSavesDate','cookingWithoutStockStillRecordsSession','compactMealsAndWeekCalendar']){
     users.push((await pool.query("INSERT INTO users(email,password_hash,full_name,role) VALUES($1,$2,'UI đơn giản','USER') RETURNING id",[`${prefix}-simple-${name}@example.com`,hash])).rows[0].id);
    }
     for(const name of ['directoryHasVisibleEntryPointsForAllThreeAiFeatures','chatConsentRotationAndClearDoNotWriteStock','receiptPickerRequiresReviewAndImportsOnlyOnceAcrossRecreation','receiptFiveRowsImportsOnlyTheTwoSelected','realSystemCameraReturnsPhotoForReviewAndDoesNotAutoImport','providerErrorKeepsDraftAndCanBeRetriedWithoutStockChanges']){
