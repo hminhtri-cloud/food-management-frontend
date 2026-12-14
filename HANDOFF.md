@@ -2,7 +2,8 @@
 
 > **14/12/2026 — bản mới 1.3.1:** xem đầu `REPORT.md` để có trạng thái hiện hành.
 > APK cài thử: `../food-delivery-navigation-20261214/BepNha-1.3.1-public-debug.apk`.
-> Đã test local/emulator, chưa có public API smoke mới do mạng timeout.
+> Đã test local/emulator; Web/backend đã lên release `user-web-20261214-4`.
+> Public browser pass; helper smoke APK public chưa hoàn tất, xem `REPORT.md`.
 > Các mục AWS/Git/APK cũ bên dưới là lịch sử, không phải trạng thái hiện tại.
 
 ## Bản cài

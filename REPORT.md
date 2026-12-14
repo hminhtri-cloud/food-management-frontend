@@ -23,9 +23,11 @@
   SHA-256 `8c332acf96e4f7fe672c4d78f7965b022a79ac2bafd564b4cf829daab776af44`.
   DEX đã kiểm hai HTTPS public, không có URL emulator. Debug-signed để cài thử,
   không phải release phát hành; chưa có khóa chủ ứng dụng/điện thoại vật lý.
-- **Chưa kiểm tra API public mới hoặc deploy Web/Azure** vì SSH/HTTP/DNS timeout.
-  Không thay production/không reset dữ liệu; không coi bằng chứng cũ bên dưới
-  là bằng chứng bản này đã được public.
+- Backend/Web đã deploy `user-web-20261214-4` sau khi có kết nối lại; public
+  browser smoke pass. Tài khoản người dùng cung cấp chỉ xem dữ liệu, không dùng
+  cho test ghi. Public APK smoke chưa hoàn tất: đầu tiên timeout mạng, lần sau
+  helper UI không tìm thấy login control; không coi là đã chứng minh login public
+  trên APK. Native 35/35 kiểm tra API local thật, APK public đã xác minh URL trong DEX.
 - Ảnh emulator với tài khoản/fixture test:
   [Back chi tiết món](docs/evidence/recipe-back-131.png),
   [Xác nhận dọn đúng nhóm trái cây](docs/evidence/clear-group-131.png).
